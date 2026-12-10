@@ -1,0 +1,11 @@
+import {randomUUID,randomBytes} from 'node:crypto';
+import {mkdirSync,writeFileSync,existsSync} from 'node:fs';
+import {store} from '../server/store.js';
+import {hashPassword} from '../server/security.js';
+const nickname='중계',path='.data/initial-broadcast.txt';
+if(await store.get('users',{nickname_key:nickname})||existsSync(path))throw new Error('중계 계정 또는 초기 정보 파일이 이미 있습니다. 기존 계정은 변경하지 않았습니다.');
+const password=randomBytes(24).toString('base64url');
+await store.insert('users',{id:randomUUID(),nickname,nickname_key:nickname,password_hash:await hashPassword(password),role:'broadcast',status:'approved',created_at:new Date().toISOString()});
+mkdirSync('.data',{recursive:true});
+writeFileSync(path,`PLAYROOM 중계 전용 계정\n주소: https://game-archive-three.vercel.app/#broadcast\n닉네임: ${nickname}\n비밀번호: ${password}\n\n로그인 후 우측 상단 닉네임을 눌러 비밀번호를 변경하세요.\n중계실에서 경기 또는 방 코드를 선택하고 전체 화면으로 송출합니다.\n이 계정은 경기 참가·조작·전적 저장 권한이 없습니다.\n이 파일은 Git과 배포 업로드에서 제외됩니다.\n`,{mode:0o600,flag:'wx'});
+console.log('중계 전용 계정 생성 완료. 초기 정보: .data/initial-broadcast.txt');

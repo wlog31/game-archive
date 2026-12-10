@@ -1,0 +1,29 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "$namespace": {
+      "users": {
+        ".indexOn": [
+          "id",
+          "role",
+          "status"
+        ]
+      },
+      "sessions": {
+        ".indexOn": [
+          "user_id",
+          "expires_at"
+        ]
+      },
+      "rooms": {
+        ".indexOn": [
+          "row/id",
+          "row/host_id",
+          "row/guest_id",
+          "row/status"
+        ]
+      }
+    }
+  }
+}

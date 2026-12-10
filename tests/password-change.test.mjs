@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {randomUUID} from 'node:crypto';
+import {resolve} from 'node:path';
+process.env.ARCADE_DB=resolve(`test-results/password-${randomUUID()}.sqlite`);
+const {handler}=await import('../server/handler.js');
+const {store}=await import('../server/store.js');
+const {hashPassword}=await import('../server/security.js');
+if(process.env.ARCADE_FIREBASE_TEST==='1')test.after(async()=>{const {firebaseRequest}=await import('../server/firebase-store.js');await firebaseRequest('',{method:'DELETE'});});
+test('password change checks current credentials and revokes every login session',async t=>{
+ const server=createServer(handler);await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>server.close());
+ const call=async(path,data,cookie)=>{const r=await fetch(`http://127.0.0.1:${server.address().port}/api/${path}`,{method:data?'POST':'GET',headers:{...(data?{'Content-Type':'application/json'}:{}),...(cookie?{Cookie:cookie}:{})},...(data?{body:JSON.stringify(data)}:{})});return {status:r.status,body:await r.json(),cookie:r.headers.get('set-cookie')?.split(';')[0]};};
+ const account={nickname:'비밀번호',password:'before-test-123'};
+ await store.insert('users',{id:randomUUID(),nickname:account.nickname,nickname_key:account.nickname,password_hash:await hashPassword(account.password),role:'admin',status:'approved',created_at:new Date().toISOString()});
+ const first=await call('login',account),second=await call('login',account);
+ assert.equal(first.status,200);assert.equal(second.status,200);
+ assert.equal((await call('account/password',{currentPassword:'incorrect',newPassword:'after-test-123'},first.cookie)).status,403);
+ assert.equal((await call('account/password',{currentPassword:account.password,newPassword:'short'},first.cookie)).status,400);
+ assert.equal((await call('account/password',{currentPassword:account.password,newPassword:'after-test-123'},first.cookie)).status,200);
+ for(const cookie of [first.cookie,second.cookie])assert.equal((await call('me',undefined,cookie)).body.user,null);
+ assert.equal((await call('login',account)).status,401);
+ assert.equal((await call('login',{...account,password:'after-test-123'})).status,200);
+});

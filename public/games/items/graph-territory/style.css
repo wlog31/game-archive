@@ -1,0 +1,148 @@
+/* 함수 그래프 땅따먹기: 모든 규칙은 .graph-territory 안으로 한정해 매스버스 전역 스타일과 충돌하지 않게 한다. */
+
+.graph-territory, .graph-territory * { box-sizing: border-box; }
+
+.graph-territory {
+  --gt-ink: #1d2229;
+  --gt-muted: #6b7078;
+  --gt-line: #e2dfd7;
+  --gt-a: #2364aa;
+  --gt-a-soft: #dce9f7;
+  --gt-b: #c4492f;
+  --gt-b-soft: #f8e0d9;
+  --gt-c: #1b8a5a;
+  --gt-c-soft: #d9f0e4;
+  --gt-d: #8a5cc2;
+  --gt-d-soft: #ece2f7;
+  --gt-gold: #e2a42b;
+  max-width: 1240px;
+  margin: auto;
+  padding: 28px 32px 48px;
+  color: var(--gt-ink);
+  background: #f3f1ec;
+  border-radius: 20px;
+  font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans KR", sans-serif;
+}
+.graph-territory.playground-content-page { grid-template-columns: minmax(0, 1fr); }
+.graph-territory [hidden] { display: none !important; }
+
+.graph-territory .gt-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.graph-territory .gt-header-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.graph-territory .game-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
+.graph-territory .game-nav button { white-space: nowrap; }
+.graph-territory .gt-brand { font-weight: 900; letter-spacing: 2px; }
+.graph-territory .gt-brand span { font-size: 10px; letter-spacing: 1px; margin-left: 10px; font-weight: 500; }
+.graph-territory .eyebrow { margin: 0; font-size: 11px; font-weight: 800; letter-spacing: 2px; color: var(--gt-muted); }
+.graph-territory .gt-badge { border: 1px solid #d6d3cb; border-radius: 30px; padding: 6px 12px; font-size: 12px; background: #fff; }
+
+.graph-territory .gt-intro { padding: 32px 0 20px; }
+.graph-territory .gt-intro h1 { font-size: clamp(32px, 5vw, 54px); letter-spacing: -2px; margin: 8px 0; }
+.graph-territory .gt-intro h1 span { font-weight: 300; }
+.graph-territory .gt-intro p { max-width: 700px; line-height: 1.7; color: #454b53; }
+
+.graph-territory .gt-panel { background: #fff; border: 1px solid var(--gt-line); border-radius: 18px; padding: 22px; margin-bottom: 18px; box-shadow: 0 10px 30px rgba(29, 34, 41, 0.06); }
+.graph-territory .gt-panel h2 { font-size: 19px; margin: 0 0 12px; }
+.graph-territory .gt-muted { color: var(--gt-muted); font-size: 13px; line-height: 1.6; }
+
+.graph-territory .gt-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 12px; align-items: end; }
+.graph-territory .gt-fields label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; }
+.graph-territory .gt-fields .gt-wide { grid-column: 1 / -1; }
+.graph-territory .gt-checks { display: grid; gap: 6px; margin-bottom: 14px; }
+.graph-territory .gt-check { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.graph-territory .gt-check input { width: auto; }
+.graph-territory select,
+.graph-territory .gt-slot input { width: 100%; padding: 9px 10px; border: 1px solid #d6d3cb; border-radius: 10px; background: #fff; font: inherit; }
+.graph-territory .gt-setup > button { width: 100%; }
+
+.graph-territory .gt-slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.graph-territory .gt-slot { display: grid; grid-template-columns: 14px 1fr 1fr; align-items: center; gap: 8px; padding: 10px; border: 1px solid var(--gt-line); border-radius: 12px; background: #fbfaf7; }
+.graph-territory .gt-slot-mark { width: 14px; height: 14px; border-radius: 50%; background: var(--c); }
+
+.graph-territory .is-a { --c: var(--gt-a); --soft: var(--gt-a-soft); }
+.graph-territory .is-b { --c: var(--gt-b); --soft: var(--gt-b-soft); }
+.graph-territory .is-c { --c: var(--gt-c); --soft: var(--gt-c-soft); }
+.graph-territory .is-d { --c: var(--gt-d); --soft: var(--gt-d-soft); }
+.graph-territory .gt-p-a { color: var(--gt-a); }
+.graph-territory .gt-p-b { color: var(--gt-b); }
+.graph-territory .gt-p-c { color: var(--gt-c); }
+.graph-territory .gt-p-d { color: var(--gt-d); }
+
+/* 점수판 */
+.graph-territory .gt-score { display: grid; grid-template-columns: repeat(var(--gt-n, 2), minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+.graph-territory .gt-player { display: flex; align-items: center; gap: 12px; background: #fff; border: 2px solid var(--gt-line); border-radius: 16px; padding: 10px 14px; transition: border-color .2s, box-shadow .2s; min-width: 0; }
+.graph-territory .gt-player.is-turn { border-color: var(--c); box-shadow: 0 0 0 4px var(--soft); }
+.graph-territory .gt-player.is-winner { border-color: var(--gt-gold); box-shadow: 0 0 0 4px #fbecc8; }
+.graph-territory .gt-player-mark { width: 42px; height: 42px; flex: none; border-radius: 12px; display: grid; place-items: center; font-size: 21px; font-weight: 900; color: #fff; background: var(--c); }
+.graph-territory .gt-player-body { min-width: 0; flex: 1; }
+.graph-territory .gt-player-name { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.graph-territory .gt-player-name small { font-weight: 500; font-size: 11px; color: var(--gt-muted); }
+.graph-territory .gt-player-sub { font-size: 12px; color: var(--gt-muted); }
+.graph-territory .gt-player-score { font-size: 28px; font-weight: 900; color: var(--c); font-variant-numeric: tabular-nums; }
+
+.graph-territory .gt-layout { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(280px, 1fr); gap: 18px; align-items: start; }
+.graph-territory .gt-status { min-height: 26px; margin: 0 0 10px; text-align: center; line-height: 1.6; }
+.graph-territory .gt-round { display: inline-block; font-size: 12px; font-weight: 800; color: #fff; background: var(--gt-ink); border-radius: 999px; padding: 1px 9px; margin-right: 6px; }
+
+/* 좌표평면 */
+.graph-territory .gt-canvas-wrap { position: relative; width: 100%; }
+.graph-territory canvas { display: block; width: 100%; border-radius: 12px; background: #f7f4ec; touch-action: manipulation; }
+.graph-territory .gt-coord { position: absolute; transform: translate(10px, -130%); pointer-events: none; white-space: nowrap; font-size: 12px; font-weight: 700; color: #fff; background: rgba(29, 34, 41, .85); border-radius: 6px; padding: 2px 7px; }
+.graph-territory .gt-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: center; margin-top: 10px; font-size: 12px; color: #454b53; }
+.graph-territory .gt-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.graph-territory .gt-legend i { display: inline-block; width: 12px; height: 12px; }
+.graph-territory .gt-lg-target { border-radius: 50%; border: 2px solid #5d636b; background: #fff; }
+.graph-territory .gt-lg-gold { background: #d39a1f; clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+.graph-territory .gt-lg-block { border-radius: 3px; background: #2b3138; }
+.graph-territory .gt-legend small { color: var(--gt-muted); }
+
+/* 식 입력 */
+.graph-territory .gt-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+.graph-territory .gt-tabs:empty { display: none; }
+.graph-territory .gt-tab { flex: 1; padding: 8px 10px; border-radius: 10px; border: 2px solid var(--gt-line); background: #fbfaf7; font: inherit; font-weight: 700; cursor: pointer; }
+.graph-territory .gt-tab.is-on { border-color: var(--gt-ink); background: var(--gt-ink); color: #fff; }
+.graph-territory .gt-tab:disabled { cursor: default; opacity: .6; }
+.graph-territory .gt-shape { margin: 0 0 12px; text-align: center; font: italic 600 18px/1.4 Georgia, "Times New Roman", serif; color: #454b53; }
+.graph-territory .gt-params { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.graph-territory .gt-param { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 8px; font-weight: 600; }
+.graph-territory .gt-param-name { font: italic 700 18px/1 Georgia, serif; width: 16px; text-align: center; }
+.graph-territory .gt-param-box { display: flex; align-items: center; gap: 4px; }
+.graph-territory .gt-param-box input { width: 100%; min-width: 0; padding: 8px 10px; border: 2px solid #d6d3cb; border-radius: 10px; background: #fff; font: 700 16px/1.2 ui-monospace, Consolas, monospace; text-align: center; }
+.graph-territory .gt-param-box input:focus { outline: none; border-color: var(--gt-a); box-shadow: 0 0 0 3px var(--gt-a-soft); }
+.graph-territory .gt-param-box input:disabled { background: #f4f2ed; color: #6b7078; }
+.graph-territory .gt-param-box em { font-style: normal; font-weight: 800; }
+.graph-territory .gt-param small { grid-column: 1 / -1; font-size: 11px; font-weight: 500; color: var(--gt-muted); line-height: 1.4; }
+.graph-territory .gt-formula { min-height: 46px; margin: 14px 0 4px; padding: 10px; border-radius: 12px; background: #f6f4ef; text-align: center; font: 600 20px/1.4 Georgia, "Times New Roman", serif; }
+.graph-territory .gt-formula sup { font-size: .65em; }
+.graph-territory .gt-formula sub { font-size: .65em; }
+.graph-territory .gt-error { min-height: 18px; margin: 2px 0 8px; font-size: 12px; color: var(--gt-b); text-align: center; }
+.graph-territory .gt-input-panel > button { width: 100%; }
+.graph-territory .gt-last { margin-top: 12px; padding: 12px; border-radius: 12px; border: 1px dashed #d6d3cb; font-size: 13px; line-height: 1.7; }
+.graph-territory .gt-last b { color: #8a6412; }
+.graph-territory .gt-f { font-family: Georgia, "Times New Roman", serif; font-weight: 600; }
+.graph-territory .gt-f sup, .graph-territory .gt-f sub { font-size: .7em; }
+.graph-territory .gt-bad { font-weight: 900; color: #fff; background: var(--gt-b); border-radius: 6px; padding: 0 6px; }
+.graph-territory .gt-result { text-align: center; padding: 16px; margin-top: 12px; border-radius: 14px; background: #f6f4ef; display: grid; gap: 8px; }
+.graph-territory .gt-result h3 { margin: 0; font-size: 24px; }
+.graph-territory .gt-result p { margin: 0 0 4px; font-size: 13px; color: #454b53; }
+
+/* 기록 */
+.graph-territory .gt-log { margin: 8px 0 0; padding: 0 0 0 30px; max-height: 280px; overflow-y: auto; font-size: 13px; }
+.graph-territory .gt-log li { padding: 5px 0; border-bottom: 1px solid #ecebe6; }
+.graph-territory .gt-log li .gt-f { margin-left: 4px; }
+.graph-territory .gt-log li em { font-style: normal; font-size: 11px; font-weight: 800; color: #8a6412; background: #fbecc8; border-radius: 999px; padding: 1px 7px; margin-left: 4px; }
+.graph-territory .gt-log li em.is-bad { color: #9a3520; background: #fde2dc; }
+.graph-territory .gt-log .gt-empty { list-style: none; margin-left: -30px; border: 0; }
+
+.graph-territory .gt-rules { margin-top: 8px; background: #fff; border: 1px solid var(--gt-line); border-radius: 14px; padding: 14px 18px; }
+.graph-territory .gt-rules summary { cursor: pointer; font-weight: 800; }
+.graph-territory .gt-rules li { line-height: 1.8; }
+
+@media (max-width: 960px) {
+  .graph-territory { padding: 20px 12px 36px; }
+  .graph-territory .gt-layout { grid-template-columns: 1fr; }
+  .graph-territory .gt-panel { padding: 14px; }
+  .graph-territory .gt-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .graph-territory .gt-score { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .graph-territory .gt-player-mark { width: 34px; height: 34px; font-size: 17px; }
+  .graph-territory .gt-player-score { font-size: 22px; }
+}

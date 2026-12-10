@@ -1,0 +1,176 @@
+/* 캔트 스탑: 모든 규칙은 .cant-stop 안으로 한정해 매스버스 전역 스타일과 충돌하지 않게 한다. */
+
+.cant-stop, .cant-stop * { box-sizing: border-box; }
+
+.cant-stop {
+  --cs-ink: #1d2229;
+  --cs-muted: #6b7078;
+  --cs-line: #e2dfd7;
+  --cs-a: #2364aa;
+  --cs-a-soft: #dce9f7;
+  --cs-b: #c4492f;
+  --cs-b-soft: #f8e0d9;
+  --cs-c: #1b8a5a;
+  --cs-c-soft: #d9f0e4;
+  --cs-d: #8a5cc2;
+  --cs-d-soft: #ece2f7;
+  --cs-gold: #e2a42b;
+  max-width: 1180px;
+  margin: auto;
+  padding: 28px 32px 48px;
+  color: var(--cs-ink);
+  background: #f3f1ec;
+  border-radius: 20px;
+  font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans KR", sans-serif;
+}
+.cant-stop.playground-content-page { grid-template-columns: minmax(0, 1fr); }
+.cant-stop [hidden] { display: none !important; }
+
+.cant-stop .cs-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.cant-stop .cs-header-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.cant-stop .game-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
+.cant-stop .game-nav button { white-space: nowrap; }
+.cant-stop .cs-brand { font-weight: 900; letter-spacing: 2px; }
+.cant-stop .cs-brand span { font-size: 10px; letter-spacing: 1px; margin-left: 10px; font-weight: 500; }
+.cant-stop .eyebrow { margin: 0; font-size: 11px; font-weight: 800; letter-spacing: 2px; color: var(--cs-muted); }
+.cant-stop .cs-badge { border: 1px solid #d6d3cb; border-radius: 30px; padding: 6px 12px; font-size: 12px; background: #fff; }
+
+.cant-stop .cs-intro { padding: 32px 0 20px; }
+.cant-stop .cs-intro h1 { font-size: clamp(32px, 5vw, 54px); letter-spacing: -2px; margin: 8px 0; }
+.cant-stop .cs-intro h1 span { font-weight: 300; }
+.cant-stop .cs-intro p { max-width: 680px; line-height: 1.7; color: #454b53; }
+
+.cant-stop .cs-panel { background: #fff; border: 1px solid var(--cs-line); border-radius: 18px; padding: 22px; margin-bottom: 18px; box-shadow: 0 10px 30px rgba(29, 34, 41, 0.06); }
+.cant-stop .cs-panel h2 { font-size: 19px; margin: 0 0 12px; }
+.cant-stop .cs-muted { color: var(--cs-muted); font-size: 13px; line-height: 1.6; }
+
+.cant-stop .cs-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 14px; align-items: end; }
+.cant-stop .cs-fields label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; }
+.cant-stop .cs-fields label.cs-check { white-space: nowrap; display: flex; align-items: center; gap: 8px; padding-bottom: 10px; }
+.cant-stop select,
+.cant-stop .cs-slot input { width: 100%; padding: 9px 10px; border: 1px solid #d6d3cb; border-radius: 10px; background: #fff; font: inherit; }
+.cant-stop .cs-setup > button { width: 100%; }
+
+.cant-stop .cs-slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.cant-stop .cs-slot { display: grid; grid-template-columns: 14px 1fr 1fr; align-items: center; gap: 8px; padding: 10px; border: 1px solid var(--cs-line); border-radius: 12px; background: #fbfaf7; }
+.cant-stop .cs-slot-mark { width: 14px; height: 14px; border-radius: 50%; }
+.cant-stop .cs-slot.is-a .cs-slot-mark { background: var(--cs-a); }
+.cant-stop .cs-slot.is-b .cs-slot-mark { background: var(--cs-b); }
+.cant-stop .cs-slot.is-c .cs-slot-mark { background: var(--cs-c); }
+.cant-stop .cs-slot.is-d .cs-slot-mark { background: var(--cs-d); }
+
+.cant-stop .cs-p-a { color: var(--cs-a); }
+.cant-stop .cs-p-b { color: var(--cs-b); }
+.cant-stop .cs-p-c { color: var(--cs-c); }
+.cant-stop .cs-p-d { color: var(--cs-d); }
+
+/* 점수판 */
+.cant-stop .cs-score { display: grid; grid-template-columns: repeat(var(--cs-n, 2), minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+.cant-stop .cs-player { --c: var(--cs-a); --soft: var(--cs-a-soft); display: flex; align-items: center; gap: 12px; background: #fff; border: 2px solid var(--cs-line); border-radius: 16px; padding: 10px 14px; transition: border-color .2s, box-shadow .2s; min-width: 0; }
+.cant-stop .cs-player.is-b { --c: var(--cs-b); --soft: var(--cs-b-soft); }
+.cant-stop .cs-player.is-c { --c: var(--cs-c); --soft: var(--cs-c-soft); }
+.cant-stop .cs-player.is-d { --c: var(--cs-d); --soft: var(--cs-d-soft); }
+.cant-stop .cs-player.is-turn { border-color: var(--c); box-shadow: 0 0 0 4px var(--soft); }
+.cant-stop .cs-player.is-winner { border-color: var(--cs-gold); box-shadow: 0 0 0 4px #fbecc8; }
+.cant-stop .cs-player-mark { width: 42px; height: 42px; flex: none; border-radius: 12px; display: grid; place-items: center; font-size: 21px; font-weight: 900; color: #fff; background: var(--c); }
+.cant-stop .cs-player-name { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cant-stop .cs-player-name small { font-weight: 500; font-size: 11px; color: var(--cs-muted); }
+.cant-stop .cs-player-tops { display: flex; gap: 5px; margin-top: 5px; }
+.cant-stop .cs-player-tops i { width: 26px; height: 22px; border-radius: 6px; border: 1.5px dashed #cfcac0; display: grid; place-items: center; font: 800 12px/1 system-ui, sans-serif; color: #fff; }
+.cant-stop .cs-player-tops i.is-on { border: 0; background: var(--c); }
+
+.cant-stop .cs-layout { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(260px, 1fr); gap: 18px; align-items: start; }
+.cant-stop .cs-side .cs-panel { margin-bottom: 18px; }
+.cant-stop .cs-status { min-height: 48px; margin: 0 0 12px; text-align: center; line-height: 1.6; }
+.cant-stop .cs-bust { display: inline-block; font-weight: 900; color: #fff; background: var(--cs-b); border-radius: 8px; padding: 0 8px; margin-right: 4px; }
+
+/* 등반로 판: 11열 × 13행, 각 등반로는 가운데 정렬된 마름모 모양 */
+.cant-stop .cs-board {
+  display: grid;
+  grid-template-columns: repeat(11, minmax(0, 1fr));
+  grid-template-rows: repeat(13, minmax(26px, 1fr)) auto;
+  gap: 4px;
+  padding: 14px;
+  background: #fbfaf7; border: 1px solid var(--cs-line); border-radius: 16px;
+}
+.cant-stop .cs-cell {
+  position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px;
+  min-height: 26px; border-radius: 7px; background: #ece9e1; transition: background .15s;
+}
+.cant-stop .cs-cell.is-top { background: #e1dccf; border: 1.5px solid #c9c2b2; }
+.cant-stop .cs-flag { position: absolute; top: -1px; right: 3px; font-size: 9px; color: #a69f8f; }
+.cant-stop .cs-cell.is-claimed { background: var(--soft); }
+.cant-stop .cs-cell.is-claimed.is-top { border-color: var(--c); }
+.cant-stop .cs-cell.is-preview { background: #fff1c7; box-shadow: inset 0 0 0 2px var(--cs-gold); }
+.cant-stop .is-a { --c: var(--cs-a); --soft: var(--cs-a-soft); }
+.cant-stop .is-b { --c: var(--cs-b); --soft: var(--cs-b-soft); }
+.cant-stop .is-c { --c: var(--cs-c); --soft: var(--cs-c-soft); }
+.cant-stop .is-d { --c: var(--cs-d); --soft: var(--cs-d-soft); }
+
+.cant-stop .cs-marker { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: var(--c); border: 1.5px solid #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .25); }
+.cant-stop .cs-runner { display: inline-block; width: 16px; height: 16px; border-radius: 50%; background: var(--cs-ink); border: 2px solid #fff; box-shadow: 0 0 0 2px var(--cs-gold); vertical-align: middle; }
+.cant-stop .cs-cell .cs-runner { position: absolute; animation: cs-pop .3s ease-out; }
+
+.cant-stop .cs-col-label { display: grid; justify-items: center; padding-top: 4px; border-radius: 8px; }
+.cant-stop .cs-col-label b { font-size: 17px; }
+.cant-stop .cs-col-label small { font-size: 10px; color: var(--cs-muted); }
+.cant-stop .cs-col-label.is-active b { color: #fff; background: var(--cs-ink); border-radius: 999px; padding: 0 7px; }
+.cant-stop .cs-col-label.is-claimed b { color: #fff; background: var(--c); border-radius: 999px; padding: 0 7px; }
+
+.cant-stop .cs-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; margin-top: 12px; font-size: 12px; color: #454b53; }
+.cant-stop .cs-legend > span { display: inline-flex; align-items: center; gap: 5px; }
+.cant-stop .cs-legend .cs-runner { width: 12px; height: 12px; box-shadow: none; }
+.cant-stop .cs-legend small { color: var(--cs-muted); }
+
+/* 주사위와 조합 */
+.cant-stop .cs-dice { display: flex; justify-content: center; gap: 10px; margin-bottom: 14px; }
+.cant-stop .cs-die { width: 54px; height: 54px; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); place-items: center; padding: 7px; border-radius: 12px; background: #fff; color: var(--cs-ink); border: 2px solid var(--cs-line); transition: background .15s, border-color .15s; }
+.cant-stop .cs-die i { width: 9px; height: 9px; border-radius: 50%; }
+.cant-stop .cs-die i.is-pip { background: var(--cs-ink); }
+.cant-stop .cs-die.is-empty { display: grid; place-items: center; padding: 0; grid-template: none; font-size: 24px; font-weight: 800; color: #c2bdb2; background: #f6f4ef; }
+.cant-stop .cs-die.is-g0 { border-color: var(--cs-gold); background: #fff1c7; }
+.cant-stop .cs-die.is-g1 { border-color: #5aa9a0; background: #dff2ef; }
+.cant-stop .cs-die.is-rolling { animation: cs-roll .4s ease-out; }
+.cant-stop .cs-options { display: grid; gap: 8px; margin-bottom: 8px; }
+.cant-stop .cs-option { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 11px 14px; border-radius: 12px; border: 2px solid var(--cs-line); background: #fbfaf7; font: inherit; cursor: pointer; text-align: left; }
+.cant-stop .cs-option b { font-size: 16px; }
+.cant-stop .cs-option small { color: var(--cs-muted); }
+.cant-stop .cs-option:not(:disabled):hover,
+.cant-stop .cs-option.is-hover { border-color: var(--cs-gold); background: #fff8e3; }
+.cant-stop .cs-option:disabled { cursor: default; opacity: .7; }
+.cant-stop .cs-hint { min-height: 20px; text-align: center; font-size: 13px; color: var(--cs-muted); margin: 6px 0 12px; line-height: 1.5; }
+.cant-stop .cs-hint b { color: var(--cs-b); }
+.cant-stop .cs-actions { display: grid; gap: 8px; }
+.cant-stop .cs-result { text-align: center; padding: 16px; margin-top: 4px; border-radius: 14px; background: #f6f4ef; display: grid; gap: 8px; }
+.cant-stop .cs-result h3 { margin: 0; font-size: 24px; }
+.cant-stop .cs-result p { margin: 0 0 4px; }
+
+/* 턴 기록 */
+.cant-stop .cs-log { margin: 8px 0 0; padding: 0 0 0 30px; max-height: 300px; overflow-y: auto; font-size: 13px; }
+.cant-stop .cs-log li { padding: 5px 0; border-bottom: 1px solid #ecebe6; }
+.cant-stop .cs-log li span { color: #454b53; margin-left: 4px; }
+.cant-stop .cs-log li em { font-style: normal; font-size: 11px; font-weight: 800; color: #8a6412; background: #fbecc8; border-radius: 999px; padding: 1px 7px; margin-left: 4px; }
+.cant-stop .cs-log li em.is-lost { color: #9a3520; background: #fde2dc; }
+.cant-stop .cs-log .cs-empty { list-style: none; margin-left: -30px; border: 0; }
+
+.cant-stop .cs-rules { margin-top: 8px; background: #fff; border: 1px solid var(--cs-line); border-radius: 14px; padding: 14px 18px; }
+.cant-stop .cs-rules summary { cursor: pointer; font-weight: 800; }
+.cant-stop .cs-rules li { line-height: 1.8; }
+
+@keyframes cs-pop { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes cs-roll { 0% { transform: rotate(-90deg) scale(.6); opacity: .3; } 100% { transform: none; opacity: 1; } }
+
+@media (max-width: 900px) {
+  .cant-stop { padding: 20px 12px 36px; }
+  .cant-stop .cs-layout { grid-template-columns: 1fr; }
+  .cant-stop .cs-panel { padding: 14px; }
+  .cant-stop .cs-score { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cant-stop .cs-board { gap: 2px; padding: 8px; grid-template-rows: repeat(13, minmax(20px, 1fr)) auto; }
+  .cant-stop .cs-cell { min-height: 20px; border-radius: 5px; }
+  .cant-stop .cs-marker { width: 8px; height: 8px; border-width: 1px; }
+  .cant-stop .cs-runner { width: 12px; height: 12px; }
+  .cant-stop .cs-col-label b { font-size: 14px; }
+  .cant-stop .cs-die { width: 46px; height: 46px; padding: 6px; }
+  .cant-stop .cs-die i { width: 7px; height: 7px; }
+  .cant-stop .cs-player-mark { width: 34px; height: 34px; font-size: 17px; }
+}

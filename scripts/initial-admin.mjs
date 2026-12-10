@@ -1,0 +1,12 @@
+import {randomUUID,randomBytes} from 'node:crypto';
+import {mkdirSync,writeFileSync,existsSync} from 'node:fs';
+import {store} from '../server/store.js';
+import {hashPassword} from '../server/security.js';
+if((await store.list('users')).some(u=>u.role==='admin'))throw new Error('An administrator already exists; no account changed.');
+const path='.data/initial-admin.txt';
+if(existsSync(path))throw new Error('Initial credential file already exists; no account changed.');
+const nickname='관리자',password=randomBytes(24).toString('base64url');
+await store.insert('users',{id:randomUUID(),nickname,nickname_key:nickname,password_hash:await hashPassword(password),role:'admin',status:'approved',created_at:new Date().toISOString()});
+mkdirSync('.data',{recursive:true});
+writeFileSync(path,`PLAYROOM 최초 관리자\n닉네임: ${nickname}\n비밀번호: ${password}\n\n배포 주소에서 로그인한 뒤 우측 상단 닉네임을 눌러 비밀번호를 변경하세요.\n이 파일과 .env는 Git과 배포 업로드에서 제외됩니다.\n`,{mode:0o600,flag:'wx'});
+console.log('Initial admin created. Credentials are in ignored .data/initial-admin.txt.');

@@ -1,0 +1,11 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.data/
+.vercel/
+test-results/
+firebase-debug.log
+database-debug.log
+
+!.env.example

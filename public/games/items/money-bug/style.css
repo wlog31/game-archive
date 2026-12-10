@@ -1,0 +1,604 @@
+/* 돈벌레의 행선지: wlog-math/content/programs/math-activities/money-bug에서 이식.
+   모든 규칙은 .money-bug 안으로 한정해 매스버스 전역 스타일과 충돌하지 않게 한다. */
+
+.money-bug, .money-bug * {
+  box-sizing:border-box;
+}
+
+.money-bug {
+  margin:0;
+  background:#f5f4ef;
+  color:#203c35;
+  font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+
+.money-bug {
+  max-width:1240px;
+  margin:auto;
+  padding:28px 32px 48px;
+}
+
+.money-bug header,
+.money-bug .board-title {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+
+.money-bug .brand {
+  text-decoration:none;
+  color:inherit;
+  font-weight:900;
+  letter-spacing:2px;
+}
+
+.money-bug .brand span {
+  font-size:10px;
+  letter-spacing:1px;
+  margin-left:12px;
+  font-weight:500;
+}
+
+.money-bug .badge {
+  border:1px solid #d4ddd4;
+  border-radius:30px;
+  padding:7px 12px;
+  font-size:12px;
+  background:#f4f7f1;
+}
+
+.money-bug .intro {
+  padding:40px 0 24px;
+}
+
+.money-bug .eyebrow {
+  font-size:11px;
+  font-weight:800;
+  letter-spacing:2px;
+  color:#66806a;
+}
+
+.money-bug h1 {
+  font-size:clamp(30px,4vw,48px);
+  letter-spacing:-2px;
+  margin:10px 0;
+}
+
+.money-bug h1 span {
+  font-weight:400;
+}
+
+.money-bug h2 {
+  font-size:20px;
+  margin:0 0 12px;
+}
+
+.money-bug h3 {
+  font-size:22px;
+  line-height:1.6;
+}
+
+.money-bug p {
+  font-size:14px;
+  line-height:1.7;
+}
+
+.money-bug button,
+.money-bug input,
+.money-bug select {
+  font:inherit;
+}
+
+.money-bug button {
+  cursor:pointer;
+  border:0;
+  border-radius:10px;
+  font-weight:700;
+  padding:13px 15px;
+  transition:background .15s;
+}
+
+.money-bug button:disabled {
+  opacity:.4;
+  cursor:not-allowed;
+}
+
+.money-bug button:focus-visible,
+.money-bug input:focus-visible,
+.money-bug select:focus-visible,
+.money-bug summary:focus-visible {
+  outline:3px solid #b97728;
+  outline-offset:3px;
+}
+
+.money-bug .primary {
+  background:#244f42;
+  color:white;
+  width:100%;
+  margin-top:12px;
+}
+
+.money-bug .primary:hover {
+  background:#356952;
+}
+
+.money-bug .secondary {
+  background:#edf1e8;
+  color:#244f42;
+  width:100%;
+  margin-top:10px;
+}
+
+.money-bug .run {
+  background:#e5b45f;
+  color:#382d14;
+  width:100%;
+  margin-top:24px;
+}
+
+.money-bug .panel {
+  background:#fffefa;
+  border:1px solid #e0e4d9;
+  border-radius:20px;
+  padding:26px;
+  box-shadow:0 5px 25px #234c3404;
+}
+
+.money-bug .setup {
+  max-width:850px;
+}
+
+.money-bug .setup>.primary {
+  max-width:240px;
+}
+
+.money-bug .fields {
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:18px;
+  margin:24px 0;
+}
+
+.money-bug label {
+  display:block;
+  font-size:13px;
+  font-weight:650;
+}
+
+.money-bug select,
+.money-bug input {
+  display:block;
+  width:100%;
+  border:1px solid #d6dfd3;
+  border-radius:10px;
+  padding:12px;
+  background:#fff;
+  margin-top:8px;
+  color:#203c35;
+}
+
+.money-bug .muted {
+  font-size:12px;
+  color:#6a786e;
+}
+
+.money-bug .stats {
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:16px;
+  margin:0 0 22px;
+}
+
+.money-bug .stats>div {
+  border-top:2px solid #d1d9ca;
+  padding:15px 8px;
+}
+
+.money-bug .stats small {
+  display:block;
+  font-size:11px;
+  color:#687768;
+}
+
+.money-bug .stats strong {
+  display:block;
+  font-size:27px;
+  margin-top:8px;
+}
+
+.money-bug .game-layout {
+  display:grid;
+  grid-template-columns:minmax(0,1.65fr) minmax(280px,1fr);
+  gap:22px;
+}
+
+.money-bug .board-panel {
+  padding:24px;
+}
+
+.money-bug .board {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.15;
+  border: 10px solid #805324;
+  border-radius: 5px;
+  margin: 24px 0;
+  background: #9c723d;
+  box-shadow: inset 0 0 0 3px #d8ad67, 0 10px 20px #412b2126;
+  isolation: isolate;
+}
+
+.money-bug .arena {
+  position: absolute;
+  inset: 3% 18%;
+  z-index: -1;
+  background:
+    repeating-linear-gradient(8deg, #6849220a 0 1px, transparent 1px 7px),
+    repeating-linear-gradient(93deg, #f8e1ae20 0 2px, transparent 2px 13px),
+    #c09a61;
+  box-shadow: inset 0 0 25px #70481855;
+}
+
+.money-bug .exit-pocket {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid #b88b47;
+  color: #e9d4ae;
+  background: linear-gradient(135deg, #4c2928, #301d23);
+  box-shadow: inset 0 3px 12px #110b0a66;
+}
+
+.money-bug .exit-pocket.left {
+  border-right: 0;
+}
+
+.money-bug .exit-pocket.right {
+  border-left: 0;
+}
+
+.money-bug .exit-pocket strong {
+  font-size: clamp(16px, 3vw, 28px);
+  font-weight: 500;
+}
+
+.money-bug .exit-pocket small {
+  font-size: 12px;
+  opacity: .8;
+  margin-top: 6px;
+}
+
+.money-bug .exit-pocket.chosen {
+  outline: 3px solid #ffe0a0;
+  outline-offset: -3px;
+  background: #704124;
+}
+
+.money-bug .barrier,
+.money-bug .slot-rail {
+  position: absolute;
+  border-radius: 2px;
+  background: linear-gradient(#566052, #28382d);
+  box-shadow: 2px 3px 2px #251e1966, inset 0 1px 1px #a4ab91;
+}
+
+.money-bug .barrier {
+  pointer-events: none;
+  z-index: 2;
+}
+
+.money-bug .barrier::before,
+.money-bug .barrier::after {
+  content: '';
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #d0ba7e;
+  left: 1px;
+  top: 1px;
+}
+
+.money-bug .barrier::after {
+  left: auto;
+  top: auto;
+  bottom: 1px;
+  right: 1px;
+}
+
+.money-bug .slot {
+  position: absolute;
+  z-index: 3;
+  padding: 0;
+  border-radius: 4px;
+  background: transparent;
+}
+
+.money-bug .slot-rail {
+  inset: 1.2cqw;
+  background: transparent;
+  box-shadow: none;
+  border: 1px dashed #fff0bc;
+  pointer-events: none;
+}
+
+.money-bug .board {
+  container-type: inline-size;
+}
+
+.money-bug .slot:disabled {
+  opacity: .55;
+}
+
+.money-bug .slot.installed {
+  opacity: 1;
+}
+
+.money-bug .slot.installed .slot-rail {
+  border: 1px solid #f0d58f;
+  background: #5b482b;
+  box-shadow: 2px 3px 2px #251e1966;
+}
+
+.money-bug .slot:hover:not(:disabled),
+.money-bug .slot.selected {
+  background: #ffe7a655;
+}
+
+.money-bug .trail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.money-bug .trail-line {
+  fill: none;
+  stroke: #fff0bc;
+  stroke-width: .35;
+  stroke-dasharray: .5 1;
+  opacity: .7;
+}
+
+.money-bug .start-mark {
+  position: absolute;
+  left: 50%;
+  top: 53%;
+  transform: translateX(-50%);
+  font-size: 8px;
+  color: #6d512e;
+  letter-spacing: 2px;
+}
+
+.money-bug .bug {
+  position: absolute;
+  width: 2.8%;
+  height: 3.22%;
+  z-index: 4;
+  pointer-events: none;
+  transition: left 50ms linear, top 50ms linear;
+}
+
+.money-bug .bug-body {
+  position: absolute;
+  inset: 8% 7%;
+  border-radius: 50%;
+  background: #49301f;
+  border: 1px solid #ceb977;
+  box-shadow: 1px 2px 3px #211b19aa;
+}
+
+.money-bug .bug-head {
+  position: absolute;
+  width: 35%;
+  height: 55%;
+  right: -8%;
+  top: 22%;
+  background: #2a211a;
+  border-radius: 50%;
+}
+
+.money-bug .bug-legs {
+  position: absolute;
+  inset: -25% 20%;
+  background: repeating-linear-gradient(90deg, #2f281d 0 1px, transparent 1px 4px);
+  transform: skewY(15deg);
+}
+
+.money-bug .bug-antennae {
+  position: absolute;
+  left: 100%;
+  top: 10%;
+  width: 55%;
+  height: 80%;
+  border-top: 1px solid #2f281d;
+  border-bottom: 1px solid #2f281d;
+  border-radius: 50%;
+}
+
+.money-bug .legend {
+  display:flex;
+  justify-content:center;
+  gap:15px;
+  font-size:11px;
+  color:#6a786e;
+}
+
+.money-bug .exit-options {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:9px;
+  margin:22px 0;
+}
+
+.money-bug .exit-options button {
+  background:#edf1e7;
+  color:#344d30;
+  border:2px solid transparent;
+}
+
+.money-bug .exit-options button.active {
+  border-color:#b7812c;
+  background:#f5dfb4;
+}
+
+.money-bug .empty {
+  border:1px dashed #ced7c5;
+  border-radius:14px;
+  text-align:center;
+  padding:35px 10px;
+  color:#87927e;
+  font-size:13px;
+  line-height:1.8;
+  margin-top:25px;
+}
+
+.money-bug .hint {
+  padding:12px;
+  background:#f6edcf;
+  border-radius:10px;
+}
+
+.money-bug .target {
+  font-size:25px;
+  font-weight:750;
+  padding:22px 0;
+}
+
+.money-bug .history {
+  margin-top:22px;
+}
+
+.money-bug .table-scroll {
+  overflow-x:auto;
+}
+
+.money-bug table {
+  width:100%;
+  border-collapse:collapse;
+  text-align:left;
+  font-size:13px;
+  white-space:nowrap;
+}
+
+.money-bug th,
+.money-bug td {
+  padding:13px 12px;
+  border-bottom:1px solid #e7eadd;
+}
+
+.money-bug th {
+  font-size:11px;
+  color:#76806c;
+}
+
+.money-bug .rules {
+  margin-top:24px;
+  font-size:13px;
+  color:#63735f;
+}
+
+.money-bug .rules li {
+  margin:12px 0;
+  line-height:1.7;
+}
+
+.money-bug summary {
+  cursor:pointer;
+}
+
+.money-bug [data-mb="message"] {
+  color:#975520;
+  min-height:22px;
+}
+
+.money-bug [hidden] {
+  display:none!important;
+}
+
+@media(max-width:760px) {
+  .money-bug {
+    padding:20px 15px;
+  }
+
+  .money-bug .intro {
+    padding-top:25px;
+  }
+
+  .money-bug .game-layout {
+    grid-template-columns:1fr;
+  }
+
+  .money-bug .stats {
+    gap:5px;
+  }
+
+  .money-bug .stats small {
+    font-size:9px;
+  }
+
+  .money-bug .stats strong {
+    font-size:22px;
+  }
+
+  .money-bug .panel {
+    padding:20px;
+  }
+
+  .money-bug .fields {
+    grid-template-columns:1fr;
+  }
+
+  .money-bug .bug {
+    font-size:16px;
+  }
+
+  .money-bug .legend {
+    font-size:10px;
+    gap:10px;
+  }
+
+  .money-bug .brand span {
+    display:none;
+  }
+}
+
+@media(prefers-reduced-motion:reduce) {
+  .money-bug .bug {
+    transition:none;
+  }
+}
+
+/* 매스버스 전역 스타일 재설정 */
+.money-bug {
+  display: block;
+  border-radius: 8px;
+  max-width: none;
+}
+.money-bug.playground-content-page.is-active { display: block; }
+.money-bug label { display: block; gap: 0; color: inherit; }
+.money-bug input:focus, .money-bug select:focus { box-shadow: none; border-color: #d6dfd3; }
+.money-bug .eyebrow { text-transform: none; margin: 0 0 4px; }
+.money-bug table { min-width: 0; background: transparent; }
+.money-bug th { background: transparent; }
+.money-bug th, .money-bug td { vertical-align: middle; }
+.money-bug tbody tr { cursor: default; }
+.money-bug .secondary { border: 0; }
+.money-bug .mb-header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.money-bug .mb-back { width: auto; margin: 0; padding: 7px 12px; font-size: 12px; border-radius: 30px; border: 1px solid #d4ddd4; background: #fffefa; }
+
+/* 게임 화면 이동 버튼 · 준비/게임 화면 전환 */
+.money-bug [hidden] { display: none !important; }
+.money-bug .game-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
+.money-bug .game-nav button { white-space: nowrap; }
+.money-bug .mb-header { flex-wrap: wrap; }
+.money-bug .game-nav button { width: auto; margin: 0; padding: 7px 12px; font-size: 12px; border-radius: 30px; border: 1px solid #d4ddd4; background: #fffefa; }
+.money-bug .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 560px) {
+  .money-bug .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

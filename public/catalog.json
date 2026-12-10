@@ -1,0 +1,130 @@
+[
+  {
+    "id": "battleship",
+    "title": "좌표 해전",
+    "summary": "좌표평면 격자점에 숨은 함대를 좌표·극좌표 포격, 함수 그래프 레이저, 연립부등식 탐지기로 찾아 격침하는 배틀쉽 게임.",
+    "mark": "🚢",
+    "type": "games",
+    "category": "arcade"
+  },
+  {
+    "id": "black-white",
+    "title": "흑과 백",
+    "summary": "0~8 타일을 한 장씩 겨루며 상대 타일의 색과 승패만으로 숫자를 추론하는 심리·확률 게임입니다.",
+    "mark": "◐",
+    "type": "games",
+    "category": "arcade"
+  },
+  {
+    "id": "cant-stop",
+    "title": "캔트 스탑",
+    "summary": "주사위 4개를 두 쌍으로 묶어 2~12번 등반로를 오르는 운 시험 게임. 더 굴릴까, 멈출까? 정상 3곳을 먼저 차지하면 승리합니다.",
+    "mark": "⚂",
+    "type": "games",
+    "category": "arcade"
+  },
+  {
+    "id": "code-breaker",
+    "title": "코드 브레이커",
+    "summary": "숨겨진 색 코드를 검정·흰 키 핀 힌트만으로 추리합니다. 혼자, 컴퓨터와, 친구와 역할을 바꿔 가며 겨루는 코드 브레이킹 게임.",
+    "mark": "🔐",
+    "type": "games",
+    "category": "arcade"
+  },
+  {
+    "id": "coin-sim",
+    "title": "동전 던지기 수렴 실험",
+    "summary": "정한 단위 횟수만큼 동전 던지기를 반복 시행하며, 앞면의 누적 상대도수가 수학적 확률 0.5의 ε 반경 안으로 들어오는지 확인합니다.",
+    "mark": "1/2",
+    "type": "simulations",
+    "category": "math"
+  },
+  {
+    "id": "dice-sim",
+    "title": "주사위 던지기 수렴 실험",
+    "summary": "정한 단위 횟수만큼 주사위를 반복해서 던지고, 여섯 눈의 누적 상대도수가 각각 수학적 확률 1/6의 ε 반경 안으로 모이는지 확인합니다.",
+    "mark": "1/6",
+    "type": "simulations",
+    "category": "math"
+  },
+  {
+    "id": "dots-boxes",
+    "title": "도트 앤 박스",
+    "summary": "점과 점을 번갈아 이어 네모 상자를 완성하는 전략 게임. 네 번째 변을 그으면 상자를 차지하고 한 번 더 긋습니다.",
+    "mark": "⊡",
+    "type": "games",
+    "category": "arcade"
+  },
+  {
+    "id": "equation-balance",
+    "title": "방정식 저울",
+    "summary": "일차방정식의 양변에 같은 연산을 적용하며 저울을 맞추고, 마지막 x 값을 찾아 연속 정답 기록을 올립니다.",
+    "mark": "x",
+    "type": "games",
+    "category": "math"
+  },
+  {
+    "id": "event-sim",
+    "title": "사건 확률 수렴 실험",
+    "summary": "전체 대상의 개수와 사건에 해당하는 대상의 개수를 정한 뒤, 무작위 시행을 누적하며 사건이 일어나는 상대도수가 수학적 확률 K/N에 가까워지는지 확인합니다.",
+    "mark": "K/N",
+    "type": "simulations",
+    "category": "math"
+  },
+  {
+    "id": "function-blackbox",
+    "title": "함수 블랙박스",
+    "summary": "숨은 다항식 f(x)에 x를 넣으면 f(x)만 나옵니다. 가장 적은 질문으로 식을 정확히 맞혀 보세요. 계차와 나머지 정리로 추리하는 수식 추론 배틀.",
+    "mark": "📦",
+    "type": "games",
+    "category": "arcade"
+  },
+  {
+    "id": "graph-territory",
+    "title": "함수 그래프 땅따먹기",
+    "summary": "좌표평면 위 목표 점을 지나도록 계수와 상수를 정해 그래프를 그리는 땅따먹기 게임. 장애물은 피하고, 상대 그래프와 만나면 보너스! 일차·이차·지수·로그·삼각함수 단원을 고를 수 있습니다.",
+    "mark": "ƒ",
+    "type": "games",
+    "category": "arcade"
+  },
+  {
+    "id": "hidden-square",
+    "title": "피타고라스 사각형 만들기",
+    "summary": "격자점 위에 번갈아 돌을 놓아 정사각형의 네 꼭짓점을 먼저 완성하는 게임. 기울어진 정사각형도 인정되니 두 점 사이의 거리와 수직 조건을 끊임없이 살펴야 합니다.",
+    "mark": "◇",
+    "type": "games",
+    "category": "arcade"
+  },
+  {
+    "id": "lights-out",
+    "title": "라이츠 아웃",
+    "summary": "칸을 누르면 그 칸과 상하좌우 전구가 함께 반전됩니다. 최소 횟수로 모든 불을 꺼 보세요. XOR로 움직이는 퍼즐.",
+    "mark": "💡",
+    "type": "games",
+    "category": "arcade"
+  },
+  {
+    "id": "money-bug",
+    "title": "돈벌레의 행선지",
+    "summary": "일차방정식을 풀어 칸막이를 세우고, 돈벌레가 도착할 출구를 예측해 코인을 불리는 전략 게임입니다.",
+    "mark": "₩",
+    "type": "games",
+    "category": "math"
+  },
+  {
+    "id": "potion-lab",
+    "title": "마법 물약 조합소",
+    "summary": "주문 조건을 읽고 순열, 조합, 중복순열, 같은 것이 있는 순열, 중복조합 중 어떤 계산이 필요한지 판단해 물약을 완성합니다.",
+    "mark": "P",
+    "type": "games",
+    "category": "math"
+  },
+  {
+    "id": "ultimate-ttt",
+    "title": "얼티밋 틱택토",
+    "summary": "3×3 큰 판 안의 작은 틱택토 판 9개. 내가 둔 칸의 위치가 상대가 둘 판을 정하는 전략 게임입니다.",
+    "mark": "#",
+    "type": "games",
+    "category": "arcade"
+  }
+]
