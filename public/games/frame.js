@@ -1,7 +1,7 @@
 const root=document.querySelector('#game');
 const send=(type,data={})=>parent.postMessage({type,...data},location.origin);
 let cleanup, started=false, finished=false, module, context;
-const prefixes={'black-white':'bw','ultimate-ttt':'ut','dots-boxes':'db','cant-stop':'cs','graph-territory':'gt','hidden-square':'hs','lights-out':'lo','function-blackbox':'bb','code-breaker':'cb','battleship':'bs','money-bug':'mb'};
+const prefixes={'black-white':'bw','ultimate-ttt':'ut','dots-boxes':'db','cant-stop':'cs','graph-territory':'gt','hidden-square':'hs','lights-out':'lo','function-blackbox':'bb','code-breaker':'cb','battleship':'bs','money-bug':'mb','codenames':'cn'};
 const $=key=>root.querySelector(`[data-${prefixes[context.id]}="${key}"]`);
 function set(key,value) {const el=$(key); if(el){el.value=String(value);el.dispatchEvent(new Event('change',{bubbles:true}));}}
 function settings() {return [...root.querySelectorAll('[data-screen="setup"] input,[data-screen="setup"] select')].filter(e=>!e.disabled).map(e=>({key:e.getAttributeNames().find(n=>n.startsWith('data-')) || e.name,value:e.type==='checkbox'?e.checked:e.value}));}
