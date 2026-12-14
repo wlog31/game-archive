@@ -1,0 +1,110 @@
+/* 좌표 야구: 모든 규칙은 .coord-baseball 안으로 한정한다. */
+.coord-baseball, .coord-baseball * { box-sizing: border-box; }
+.coord-baseball {
+  max-width: 1180px;
+  margin: auto;
+  padding: 26px 30px 44px;
+  color: #dce6f4;
+  background: #111a27;
+  border-radius: 20px;
+}
+.coord-baseball [hidden] { display: none !important; }
+.coord-baseball .xb-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.coord-baseball .xb-brand { font-weight: 900; letter-spacing: 1px; }
+.coord-baseball .game-nav { display: flex; gap: 6px; }
+.coord-baseball .eyebrow { margin: 0; font-size: 11px; font-weight: 800; letter-spacing: 2px; color: #9dc17b; }
+.coord-baseball .xb-intro h1 { margin: 6px 0 10px; font-size: 2.1rem; }
+.coord-baseball .xb-intro h1 span { color: #c5ef76; }
+.coord-baseball .xb-intro p { line-height: 1.8; color: #a9b8cc; }
+
+.coord-baseball .xb-panel { background: #1a2738; border: 1px solid #34455c; border-radius: 12px; padding: 20px; }
+.coord-baseball .xb-panel h2 { margin: 4px 0 12px; font-size: 1.05rem; }
+.coord-baseball .xb-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.coord-baseball .xb-fields label { display: grid; gap: 8px; }
+.coord-baseball .xb-check { display: flex !important; align-items: center; gap: 8px; margin: 16px 0 4px; }
+.coord-baseball .xb-muted { color: #95a8c1; font-size: .85rem; line-height: 1.7; }
+.coord-baseball .xb-warn { color: #f2b08a; font-size: .85rem; margin: 8px 0 0; }
+
+.coord-baseball .xb-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.coord-baseball .xb-stat { background: #1b2b3f; border: 1px solid #3f526a; border-radius: 10px; padding: 10px 14px; display: grid; gap: 3px; }
+.coord-baseball .xb-stat span { font-size: .75rem; color: #a6b7ce; }
+.coord-baseball .xb-stat strong { font-size: 1.05rem; color: #d1e6b4; }
+
+.coord-baseball .xb-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; align-items: start; }
+body:not([data-mode=practice]) .coord-baseball .xb-layout { grid-template-columns: minmax(0, 1fr); }
+.coord-baseball .xb-status { margin: 0 0 12px; line-height: 1.7; min-height: 1.7em; }
+
+.coord-baseball .xb-view { display: flex; justify-content: center; }
+.coord-baseball .xb-svg { width: 100%; max-width: 560px; height: auto; user-select: none; }
+.coord-baseball .xb-grid { stroke: #2c3d53; stroke-width: 1; }
+.coord-baseball .xb-axisline { stroke: #9fb3ca; stroke-width: 1.6; }
+.coord-baseball .xb-tick { fill: #8196ad; font-size: 10px; }
+.coord-baseball .xb-axis-label { fill: #e6edf7; font-size: 14px; font-weight: 700; font-style: italic; }
+.coord-baseball .xb-diag { stroke: #f4c74f; stroke-opacity: .55; stroke-width: 1.4; stroke-dasharray: 6 5; }
+.coord-baseball .xb-diag-label { fill: #f4c74f; fill-opacity: .8; font-size: 11px; }
+.coord-baseball .xb-dot { fill: transparent; cursor: pointer; }
+.coord-baseball .xb-dot:hover { fill: #ffffff22; stroke: #ffffff66; }
+.coord-baseball .xb-dot.is-off { fill: #f4c74f55; cursor: default; }
+.coord-baseball .xb-cands-layer { pointer-events: none; opacity: .85; }
+.coord-baseball .xb-mark { pointer-events: none; }
+.coord-baseball .xb-mark text { fill: #14202e; font-size: 11px; font-weight: 800; }
+.coord-baseball .xb-mark.is-last circle { stroke: #fff; stroke-width: 2; }
+.coord-baseball .xb-preview { fill: none; stroke: #fff; stroke-width: 2; stroke-dasharray: 4 3; pointer-events: none; }
+.coord-baseball .xb-secret { fill: #f4c74f; font-size: 22px; pointer-events: none; }
+.coord-baseball .xb-canvas { width: 100%; max-width: 600px; height: 440px; display: block; touch-action: none; cursor: grab; border-radius: 10px; background: radial-gradient(ellipse at center, #1c2c40, #121c2a); }
+.coord-baseball .xb-canvas:active { cursor: grabbing; }
+.coord-baseball .xb-view-tools { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-top: 8px; }
+.coord-baseball .small-button { padding: 6px 10px !important; min-height: 30px !important; font-size: .8rem; }
+
+.coord-baseball .xb-input { margin-top: 16px; }
+.coord-baseball .xb-comps { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
+.coord-baseball .xb-comp { display: flex; align-items: center; gap: 4px; }
+.coord-baseball .xb-axis { font-style: italic; font-weight: 800; color: #c5ef76; margin-right: 4px; }
+.coord-baseball .xb-comp input { width: 64px; text-align: center; font-size: 1.15rem; font-weight: 800; padding: 8px 4px; border: 1px solid #40516a; border-radius: 8px; background: #192637; color: #e4eaf5; }
+.coord-baseball .xb-comp button { width: 34px; padding: 0 !important; font-size: 1.1rem; }
+.coord-baseball .xb-paren, .coord-baseball .xb-comma { font-size: 1.6rem; color: #8fa3bb; }
+.coord-baseball .xb-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
+
+.coord-baseball .xb-result { margin-top: 16px; padding: 16px; text-align: center; border: 1px solid #4b6a3a; border-radius: 12px; background: #1d2f24; }
+.coord-baseball .xb-result h3 { margin: 0 0 6px; }
+.coord-baseball .xb-stars { color: #f4c74f; letter-spacing: 2px; }
+
+.coord-baseball .xb-history { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 6px; }
+.coord-baseball .xb-hrow { display: grid; grid-template-columns: 28px minmax(90px, auto) auto 1fr; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid #34465d; border-left-width: 4px; border-radius: 8px; background: #1e2d40; }
+.coord-baseball .xb-hrow.is-hr { border-left-color: #f4c74f; }
+.coord-baseball .xb-hrow.is-strike { border-left-color: #c5ef76; }
+.coord-baseball .xb-hrow.is-ball { border-left-color: #8fd0ee; }
+.coord-baseball .xb-hrow.is-out { border-left-color: #8b98ab; }
+.coord-baseball .xb-num { color: #8fa3bb; font-size: .8rem; }
+.coord-baseball .xb-point { font-weight: 800; font-variant-numeric: tabular-nums; }
+.coord-baseball .xb-fb { display: flex; gap: 4px; }
+.coord-baseball .xb-meaning { font-size: .8rem; color: #a9bad0; line-height: 1.5; }
+.coord-baseball .xb-meaning small { color: #8296ae; white-space: nowrap; }
+.coord-baseball .xb-pill { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: .78rem; font-weight: 800; color: #14202e; }
+.coord-baseball .xb-pill.is-hr { background: #f4c74f; }
+.coord-baseball .xb-pill.is-strike { background: #c5ef76; }
+.coord-baseball .xb-pill.is-ball { background: #8fd0ee; }
+.coord-baseball .xb-pill.is-out { background: #8b98ab; }
+.coord-baseball .xb-tag { font-style: normal; color: #f2b08a; font-weight: 700; }
+
+.coord-baseball .xb-bars { display: grid; gap: 5px; margin: 8px 0 12px; }
+.coord-baseball .xb-bar { display: grid; grid-template-columns: 70px 1fr 50px; align-items: center; gap: 6px; font-size: .75rem; color: #a6b7ce; }
+.coord-baseball .xb-bar i { height: 8px; border-radius: 4px; background: #e9a3c9; display: block; }
+.coord-baseball .xb-bar b { text-align: right; color: #dce6f4; }
+.coord-baseball .xb-cands { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.coord-baseball .xb-cand { padding: 4px 8px !important; min-height: 28px !important; border-radius: 6px; border: 1px solid #7a5a73; background: #33243a; color: #f0d4e6; font-size: .8rem; cursor: pointer; }
+.coord-baseball .xb-legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: .75rem; color: #a6b7ce; }
+.coord-baseball .xb-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c); margin-right: 4px; vertical-align: -1px; }
+.coord-baseball .xb-tips { padding-left: 18px; line-height: 1.8; font-size: .85rem; color: #b5c4d8; }
+.coord-baseball .xb-rules { margin-top: 18px; line-height: 1.8; color: #b5c4d8; }
+
+@media (max-width: 860px) {
+  .coord-baseball .xb-layout { grid-template-columns: minmax(0, 1fr); }
+  .coord-baseball .xb-hrow { grid-template-columns: 24px auto auto; }
+  .coord-baseball .xb-meaning { grid-column: 1 / -1; }
+  .coord-baseball .xb-canvas { height: 340px; }
+}
+@media (max-width: 520px) {
+  .coord-baseball .xb-comp input { width: 50px; }
+  .coord-baseball .xb-comp button { width: 28px; }
+}

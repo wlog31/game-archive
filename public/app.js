@@ -135,4 +135,4 @@ window.addEventListener('hashchange',()=>{
 });
 window.addEventListener('beforeunload',e=>{if(active?.phase==='playing' || active?.phase==='starting' || active?.phase==='finished'&&active.match&&!active.saved){e.preventDefault();e.returnValue='';}});
 try{[catalog,{user}]=await Promise.all([fetch('/catalog.json').then(r=>r.json()),api('me')]);}catch(e){toast(e.message);}
-const order=['black-white','ultimate-ttt','dots-boxes','cant-stop','codenames','hidden-square','battleship','lights-out','code-breaker','graph-territory','function-blackbox','money-bug','potion-lab','equation-balance','coin-sim','dice-sim','event-sim'];catalog.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));render();
+const order=['black-white','ultimate-ttt','dots-boxes','cant-stop','codenames','hidden-square','battleship','lights-out','code-breaker','coord-baseball','graph-territory','function-blackbox','money-bug','potion-lab','equation-balance','coin-sim','dice-sim','event-sim'];catalog.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));render();

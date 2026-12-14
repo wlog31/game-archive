@@ -3,7 +3,7 @@ import { store } from './store.js';
 import { digest, token, hashPassword, verifyPassword, validateCredentials, publicUser, rateKey } from './security.js';
 import { statistics } from './stats.js';
 import { handleRooms, handleBroadcast } from './rooms.js';
-const games = new Set(['black-white','ultimate-ttt','dots-boxes','cant-stop','graph-territory','hidden-square','lights-out','function-blackbox','code-breaker','battleship','money-bug','potion-lab','equation-balance']);
+const games = new Set(['black-white','ultimate-ttt','dots-boxes','cant-stop','graph-territory','hidden-square','lights-out','function-blackbox','code-breaker','coord-baseball','battleship','money-bug','potion-lab','equation-balance']);
 const aiGames = new Set(['black-white','ultimate-ttt','dots-boxes','cant-stop','graph-territory','hidden-square','battleship']);
 const fail = (status, message) => { throw Object.assign(new Error(message), { status }); };
 async function body(req) {
