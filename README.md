@@ -40,7 +40,7 @@ npx -y firebase-tools@latest deploy --only database --project game-archive-wlog3
 npx -y vercel@latest --prod --yes --scope wlog31s-projects
 ```
 
-현재 배포는 로컬 소스를 공식 Vercel CLI로 업로드하는 방식입니다. GitHub 자동 배포 연결은 별도로 설정해야 합니다. 코드 수정 후 위 명령으로 다시 배포할 수 있습니다.
+Vercel 프로젝트는 GitHub 저장소 `wlog31/game-archive`와 연결되어 있습니다. `main`에 푸시하면 프로덕션에 자동 배포되고, 다른 브랜치에 푸시하면 미리보기 배포가 만들어집니다. Firebase 비밀값은 Production 환경에만 있으므로 미리보기 배포에서는 로그인·온라인 API가 동작하지 않습니다. 푸시 없이 로컬 소스를 바로 올려야 할 때는 위 Vercel CLI 명령을 사용합니다.
 
 무료 한도는 [Firebase 요금표](https://firebase.google.com/pricing)와 [Vercel Hobby](https://vercel.com/docs/plans/hobby)를 따릅니다. Spark Realtime Database의 동시 연결 100개, 저장 1GB, 월 다운로드 10GB 범위와 Vercel 함수·전송량 한도 안에서 운영합니다. 무료 사용량은 무제한이 아니며 Hobby는 개인·비상업 용도입니다. 결제 연결이나 유료 업그레이드는 필요하지 않습니다.
 
