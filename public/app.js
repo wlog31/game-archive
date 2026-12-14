@@ -7,7 +7,7 @@ let online=null;
 let user=null,catalog=[],active=null,search='',category='all',view='lobby',clock;
 const avatars=['✦','◈','♟','⚡'];
 const labels={practice:'컴퓨터와 연습',ai:'컴퓨터와 대결',duel:'일대일 대결',record:'기록 경기',lab:'자유 실험',party:'한 기기 팀 대전'};
-const duelIds=new Set(['black-white','ultimate-ttt','dots-boxes','cant-stop','graph-territory','hidden-square','function-blackbox','code-breaker','battleship']);
+const duelIds=new Set(['black-white','ultimate-ttt','dots-boxes','cant-stop','graph-territory','hidden-square','function-blackbox','code-breaker','battleship','coord-baseball']);
 const aiIds=new Set(['black-white','ultimate-ttt','dots-boxes','cant-stop','graph-territory','hidden-square','battleship']);
 const esc=s=>String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function api(path,data){const response=await fetch(`/api/${path}`,data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const result=await response.json();if(!response.ok)throw Object.assign(new Error(result.error || '요청에 실패했습니다.'),{status:response.status});return result;}

@@ -29,6 +29,7 @@ async function timeout(room){
   if(room.game==='black-white' && g.phase==='result')turn=g.nextLeader;
   if(room.game==='code-breaker' && g.phase==='round-result')turn=g.maker;
   if(room.game==='battleship' && g.phase==='place')turn=g.sides[0]&&!g.sides[1]?1:!g.sides[0]&&g.sides[1]?0:null;
+  if(room.game==='coord-baseball' && g.phase==='secret')turn=g.secrets[0]&&!g.secrets[1]?1:!g.secrets[0]&&g.secrets[1]?0:null;
   if(room.game==='function-blackbox')turn=g.players[0].done&&!g.players[1].done?1:!g.players[0].done&&g.players[1].done?0:null;
   // When both players are idle in a simultaneous phase, finish as a draw.
   state.winner=turn===null?-1:1-turn;state.reason='시간 초과';
