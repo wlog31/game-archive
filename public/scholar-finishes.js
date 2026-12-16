@@ -3,6 +3,8 @@ const path=(d,color,opacity=.5,width=1)=>`<path d="${d}" fill="none" stroke="${c
 const ring=(x,y,r,id)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="url(#${id}-metal)" stroke="#735534" stroke-width=".6"/><path d="M${x-r*.4} ${y}h${r*.8}" stroke="#705c3d" stroke-width=".7"/>`;
 export function materialDefinitions(id,p){return `
   <radialGradient id="${id}-skin-glow" cx=".28" cy=".23" r=".8"><stop stop-color="${p.light}" stop-opacity=".75"/><stop offset=".55" stop-color="${p.skin}" stop-opacity=".1"/><stop offset="1" stop-color="${p.shadow}" stop-opacity=".35"/></radialGradient>
+  <radialGradient id="${id}-palm" cx=".3" cy=".2" r=".9"><stop stop-color="${p.light}"/><stop offset=".48" stop-color="${p.skin}"/><stop offset="1" stop-color="${p.shadow}"/></radialGradient>
+  <linearGradient id="${id}-nose-plane"><stop stop-color="${p.light}" stop-opacity="0"/><stop offset=".35" stop-color="${p.light}" stop-opacity=".32"/><stop offset=".65" stop-color="${p.skin}" stop-opacity=".1"/><stop offset="1" stop-color="${p.shadow}" stop-opacity=".2"/></linearGradient>
   <radialGradient id="${id}-highlight" cx=".35" cy=".3"><stop stop-color="${p.light}" stop-opacity=".3"/><stop offset="1" stop-color="${p.light}" stop-opacity="0"/></radialGradient>
   <radialGradient id="${id}-occlusion"><stop stop-color="#352419" stop-opacity=".42"/><stop offset="1" stop-color="#352419" stop-opacity="0"/></radialGradient>
   <radialGradient id="${id}-iris" cx=".32" cy=".25"><stop stop-color="#9a9670"/><stop offset=".65" stop-color="#645a43"/><stop offset="1" stop-color="#302e2a"/></radialGradient>
@@ -24,17 +26,15 @@ export function materialDefinitions(id,p){return `
 export function faceVolume(head,id,p,key){
   const contour=head.match(/<path d="([^"]+)"/)?.[1];if(!contour)return '';
   return `<defs><clipPath id="${id}-face-cut"><path d="${contour}"/></clipPath></defs><g clip-path="url(#${id}-face-cut)">
-    <ellipse cx="157" cy="122" rx="51" ry="73" fill="url(#${id}-skin-glow)"/>
-    <path d="M172 66q42 19 30 75l-13 34-30 23q17-25 18-45 10-43-5-87Z" fill="${p.shadow}" opacity=".22"/>
-    <ellipse cx="144" cy="98" rx="28" ry="24" fill="url(#${id}-highlight)"/>
-    <ellipse cx="137" cy="141" rx="17" ry="22" fill="url(#${id}-highlight)"/>
-    <ellipse cx="186" cy="141" rx="16" ry="25" fill="url(#${id}-occlusion)" opacity=".43"/>
-    <ellipse cx="140" cy="125" rx="18" ry="10" fill="url(#${id}-occlusion)" opacity=".5"/>
-    <ellipse cx="181" cy="125" rx="18" ry="10" fill="url(#${id}-occlusion)" opacity=".6"/>
-    <ellipse cx="160" cy="157" rx="11" ry="7" fill="url(#${id}-occlusion)" opacity=".5"/>
-    ${key==='body-umber'?'':`<path d="m158 125-5 24 8 4 2-10-2-18Z" fill="${p.light}" opacity=".32"/><path d="m162 130 7 20-7 2" fill="${p.shadow}" opacity=".3"/>${path('M156 147q2 3 5 2',p.light,.65,.8)}`}
-    <ellipse cx="155" cy="177" rx="13" ry="6" fill="url(#${id}-highlight)" opacity=".55"/>
-    ${path('M124 140q3 11 7 16m62-19q-1 13-6 21',p.shadow,.25,.8)}
+    <ellipse cx="148" cy="117" rx="54" ry="76" fill="url(#${id}-skin-glow)" opacity=".55"/>
+    <ellipse cx="143" cy="101" rx="29" ry="26" fill="url(#${id}-highlight)"/>
+    <ellipse cx="135" cy="148" rx="18" ry="21" fill="url(#${id}-highlight)"/>
+    <ellipse cx="190" cy="149" rx="19" ry="31" fill="url(#${id}-occlusion)" opacity=".3"/>
+    <ellipse cx="140" cy="126" rx="18" ry="11" fill="url(#${id}-occlusion)" opacity=".24"/>
+    <ellipse cx="181" cy="125" rx="18" ry="11" fill="url(#${id}-occlusion)" opacity=".3"/>
+    <ellipse cx="161" cy="155" rx="10" ry="5" fill="url(#${id}-occlusion)" opacity=".24"/>
+    <ellipse cx="157" cy="178" rx="15" ry="7" fill="url(#${id}-highlight)" opacity=".55"/>
+    ${path('M128 147q1 10 6 17m57-18q-1 12-7 20',p.shadow,.16,.7)}
   </g>`;
 }
 export function garmentVolume(key,id,p){
