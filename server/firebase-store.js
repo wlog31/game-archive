@@ -52,6 +52,7 @@ async function transaction(path, change) {
 }
 const nullable = {sessions:[],users:[],matches:['player2','outcome','score','finished_at','settings'],rooms:['guest_id','state','match_id','deadline_at']};
 const required = {
+  profiles:['id','state'],
   users:['id','nickname','nickname_key','password_hash','role','status','created_at'],
   sessions:['id','user_id','expires_at'],matches:['id','game','mode','player1','status','created_at'],
   rooms:['id','code','game','host_id','names','options','avatars','host_ready','guest_ready','status','version','created_at','updated_at','expires_at'],
@@ -89,6 +90,10 @@ async function entries(table,where={}) {
   return Object.entries(value||{}).map(([id,value])=>({path:`${table}/${id}`,row:normalize(table,table==='rooms'?value.row:value)})).filter(({row})=>matches(row,where));
 }
 export const firebaseStore = {
+  async mutateProfile(id,change) {
+    const result=await transaction(`profiles/${safe(id)}`,current=>({id,state:JSON.stringify(change(current))}));
+    return JSON.parse(result.value.state);
+  },
   async list(table,where={}) {return (await entries(table,where)).map(({row})=>row);},
   async insert(table,row) {
     validate(table,row);

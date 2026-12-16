@@ -1,6 +1,7 @@
 import {randomUUID,randomInt} from 'node:crypto';
 import {store} from './store.js';
 import {rateKey} from './security.js';
+import {profileAvatars} from './economy.js';
 import {onlineGames,gameOptions,startGame,moveGame,gameView,broadcastView,whoseTurn,pack,unpack} from './online-games.js';
 import {initialTraitorRoom,joinedTraitorRooms,handleTraitorRoom,traitorRoomView,expireTraitorRoom} from './traitor-rooms.js';
 const fail=(status,message)=>{throw Object.assign(new Error(message),{status});};
@@ -20,9 +21,9 @@ async function commit(previous,next,state,match=null){
   if(!await store.commitRoom(previous,next,match))fail(409,'상대의 수가 먼저 반영되었습니다. 최신 상태를 확인해 주세요.');
   return next;
 }
-function projection(room,user){
+async function projection(room,user){
   const seat=playerSeat(room,user);if(seat<0)fail(403,'이 방의 참가자만 볼 수 있습니다.');
-  return {code:room.code,game:room.game,names:JSON.parse(room.names),avatars:JSON.parse(room.avatars),options:JSON.parse(room.options),ready:[!!room.host_ready,!!room.guest_ready],status:room.status,version:room.version,seat,hasGuest:!!room.guest_id,deadline:room.deadline_at,expires:room.expires_at,gameState:room.state?gameView(room.game,unpack(room.state),seat,JSON.parse(room.options)):null};
+  return {code:room.code,game:room.game,names:JSON.parse(room.names),avatars:JSON.parse(room.avatars),appearances:await profileAvatars([room.host_id,room.guest_id]),options:JSON.parse(room.options),ready:[!!room.host_ready,!!room.guest_ready],status:room.status,version:room.version,seat,hasGuest:!!room.guest_id,deadline:room.deadline_at,expires:room.expires_at,gameState:room.state?gameView(room.game,unpack(room.state),seat,JSON.parse(room.options)):null};
 }
 async function timeout(room){
   if(room.status!=='playing' || Date.parse(room.deadline_at)>Date.now())return room;
@@ -49,7 +50,7 @@ export async function handleRooms({path,method,input,url,user,req}) {
     const current=await store.list('rooms',{host_id:user.id});
     if(current.filter(r=>['waiting','playing'].includes(r.status)&&Date.parse(r.expires_at)>Date.now()).length>=5)fail(409,'진행 중인 방으로 돌아가거나 대기 방을 닫아 주세요.');
     const now=new Date().toISOString();const row={id:randomUUID(),code:codeOf(),game:input.game,host_id:user.id,guest_id:null,names:JSON.stringify(input.game==='traitor'?[user.nickname]:[user.nickname,null]),options:JSON.stringify(input.game==='traitor'?{}:gameOptions(input.game,input.options)),avatars:'[0,1]',host_ready:0,guest_ready:0,status:'waiting',version:0,state:input.game==='traitor'?initialTraitorRoom(user):null,match_id:null,created_at:now,updated_at:now,expires_at:new Date(Date.now()+86400000).toISOString(),deadline_at:null};
-    for(let tries=0;tries<3;tries++){try{await store.insert('rooms',row);return {room:row.game==='traitor'?traitorRoomView(row,user):projection(row,user)};}catch(e){if(e.status!==409)throw e;row.code=codeOf();}}
+    for(let tries=0;tries<3;tries++){try{await store.insert('rooms',row);return {room:row.game==='traitor'?await traitorRoomView(row,user):await projection(row,user)};}catch(e){if(e.status!==409)throw e;row.code=codeOf();}}
     fail(503,'방 코드를 만들지 못했습니다. 다시 시도해 주세요.');
   }
   const match=path.match(/^\/api\/rooms\/([A-Z2-9]{6})$/);
@@ -60,20 +61,20 @@ export async function handleRooms({path,method,input,url,user,req}) {
   if(room.game==='traitor')return handleTraitorRoom(room,{method,input,url,user,req});
   let seat=playerSeat(room,user);
   if(method==='POST' && input.type==='join') {
-    if(seat>=0)return {room:projection(await timeout(room),user)};
+    if(seat>=0)return {room:await projection(await timeout(room),user)};
     if(!await store.limit(rateKey(req,'room-join'),60))fail(429,'입장 시도가 많습니다. 잠시 후 다시 시도해 주세요.');
     if(room.status!=='waiting'||room.guest_id)fail(409,'이미 두 명이 입장했거나 시작된 방입니다.');
     await participantsApproved(room);
     const names=JSON.parse(room.names);names[1]=user.nickname;
     room=await commit(room,{...room,guest_id:user.id,names:JSON.stringify(names),host_ready:0,guest_ready:0},null);
-    return {room:projection(room,user)};
+    return {room:await projection(room,user)};
   }
   if(seat<0)fail(403,'방 코드로 먼저 입장해 주세요.');
   if(method==='GET') {
     room=await timeout(room);
     // A revision-only response avoids repeatedly transferring the whole game board.
     if(Number(url.searchParams.get('version'))===room.version && url.searchParams.has('version'))return {unchanged:true,version:room.version};
-    return {room:projection(room,user)};
+    return {room:await projection(room,user)};
   }
   if(method!=='POST')fail(405,'지원하지 않는 요청입니다.');
   if(!Number.isInteger(input.version)||input.version!==room.version)fail(409,'방 상태가 바뀌었습니다. 최신 상태를 확인해 주세요.');
@@ -87,7 +88,7 @@ export async function handleRooms({path,method,input,url,user,req}) {
   }
   if(input.type==='rematch') {
     if(room.status!=='finished')fail(409,'경기가 아직 끝나지 않았습니다.');
-    next.status='waiting';next.state=null;next.match_id=null;next.host_ready=0;next.guest_ready=0;next.deadline_at=null;room=await commit(room,next,null);return {room:projection(room,user)};
+    next.status='waiting';next.state=null;next.match_id=null;next.host_ready=0;next.guest_ready=0;next.deadline_at=null;room=await commit(room,next,null);return {room:await projection(room,user)};
   }
   if(room.status==='waiting') {
     if(input.type==='settings'){if(seat!==0)fail(403,'방장만 설정을 바꿀 수 있습니다.');next.options=JSON.stringify(gameOptions(room.game,input.options));next.host_ready=0;next.guest_ready=0;}
@@ -104,7 +105,7 @@ export async function handleRooms({path,method,input,url,user,req}) {
     if(state.winner!==null){next.status='finished';next.deadline_at=null;}
     room=await commit(room,next,state,next.status==='finished');
   } else fail(409,'새 대결을 준비해 주세요.');
-  return {room:projection(room,user)};
+  return {room:await projection(room,user)};
 }
 
 export async function handleBroadcast({path,method,url,user}) {
@@ -113,7 +114,7 @@ export async function handleBroadcast({path,method,url,user}) {
   if(path==='/api/broadcast/rooms') {
     const groups=await Promise.all(['playing','waiting','finished'].map(status=>store.list('rooms',{status})));
     const order={playing:0,waiting:1,finished:2};
-    return {rooms:groups.flat().filter(r=>Date.parse(r.expires_at)>Date.now()).sort((a,b)=>order[a.status]-order[b.status]||b.updated_at.localeCompare(a.updated_at)).slice(0,40).map(r=>({code:r.code,game:r.game,status:r.status,names:JSON.parse(r.names),ready:r.game==='traitor'?traitorRoomView(r).ready:[!!r.host_ready,!!r.guest_ready]}))};
+    return {rooms:groups.flat().filter(r=>Date.parse(r.expires_at)>Date.now()).sort((a,b)=>order[a.status]-order[b.status]||b.updated_at.localeCompare(a.updated_at)).slice(0,40).map(r=>({code:r.code,game:r.game,status:r.status,names:JSON.parse(r.names),ready:r.game==='traitor'?JSON.parse(r.state).players.map(p=>p.ready):[!!r.host_ready,!!r.guest_ready]}))};
   }
   const match=path.match(/^\/api\/broadcast\/rooms\/([A-Z2-9]{6})$/);
   if(!match)fail(404,'올바른 6자리 방 코드를 입력하세요.');
@@ -123,9 +124,9 @@ export async function handleBroadcast({path,method,url,user}) {
   if(room.game==='traitor') {
     room=await expireTraitorRoom(room);
     if(url.searchParams.has('version')&&Number(url.searchParams.get('version'))===room.version)return {unchanged:true,version:room.version};
-    return {room:traitorRoomView(room)};
+    return {room:await traitorRoomView(room)};
   }
   room=await timeout(room);
   if(url.searchParams.has('version')&&Number(url.searchParams.get('version'))===room.version)return {unchanged:true,version:room.version};
-  return {room:{code:room.code,game:room.game,names:JSON.parse(room.names),avatars:JSON.parse(room.avatars),options:JSON.parse(room.options),ready:[!!room.host_ready,!!room.guest_ready],status:room.status,version:room.version,seat:null,spectator:true,deadline:room.deadline_at,gameState:room.state?broadcastView(room.game,unpack(room.state),JSON.parse(room.options)):null}};
+  return {room:{code:room.code,game:room.game,names:JSON.parse(room.names),avatars:JSON.parse(room.avatars),appearances:await profileAvatars([room.host_id,room.guest_id]),options:JSON.parse(room.options),ready:[!!room.host_ready,!!room.guest_ready],status:room.status,version:room.version,seat:null,spectator:true,deadline:room.deadline_at,gameState:room.state?broadcastView(room.game,unpack(room.state),JSON.parse(room.options)):null}};
 }

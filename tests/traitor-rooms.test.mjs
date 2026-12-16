@@ -83,10 +83,16 @@ test('six devices complete a private multiplayer game, safely race, rejoin, broa
     if(mission<2)await send(players[room.gameState.leader],'move',{action:{type:'next'}});
   }
   room=await read();assert.equal(room.status,'finished');assert.equal(room.gameState.winner,'agent');assert.equal(room.gameState.roles.length,6);assert.equal((await broadcast()).gameState.roles.length,6);
-  assert.equal((await store.list('matches',{game:'traitor'})).length,0);
+  assert.equal((await store.list('matches',{game:'traitor'})).length,1);
+  for(let i=0;i<6;i++){
+    const profile=(await call('avatar',undefined,players[i])).body.profile;
+    assert.equal(profile.coins,room.gameState.roles[i]==='agent'?30:0);
+    assert.equal((await call('stats',undefined,players[i])).body.me.played,0);
+  }
   assert.equal((await call('matches',{game:'traitor',mode:'record'},host)).status,400);
   assert.equal((await call(path,{type:'rematch',version:room.version},players[1])).status,403);
   await send(host,'rematch');room=await read();assert.equal(room.status,'waiting');assert.equal(room.gameState,null);assert.ok(room.ready.every(r=>!r));
+  assert.equal((await store.list('matches',{game:'traitor'})).length,1);
   // Sixth seat also counts for account role-change protection and approval checks.
   assert.equal((await call('admin/users',{id:sixth.id,role:'broadcast'},admin)).status,409);
   await store.update('users',{id:sixth.id},{status:'suspended'});

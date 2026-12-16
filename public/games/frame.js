@@ -4,7 +4,7 @@ let cleanup, started=false, finished=false, module, context;
 const prefixes={'black-white':'bw','ultimate-ttt':'ut','dots-boxes':'db','cant-stop':'cs','graph-territory':'gt','hidden-square':'hs','lights-out':'lo','function-blackbox':'bb','code-breaker':'cb','battleship':'bs','money-bug':'mb','codenames':'cn','coord-baseball':'xb'};
 const $=key=>root.querySelector(`[data-${prefixes[context.id]}="${key}"]`);
 function set(key,value) {const el=$(key); if(el){el.value=String(value);el.dispatchEvent(new Event('change',{bubbles:true}));}}
-function settings() {return [...root.querySelectorAll('[data-screen="setup"] input,[data-screen="setup"] select')].filter(e=>!e.disabled).map(e=>({key:e.getAttributeNames().find(n=>n.startsWith('data-')) || e.name,value:e.type==='checkbox'?e.checked:e.value}));}
+function settings() {return [...root.querySelectorAll('[data-screen="setup"] input,[data-screen="setup"] select')].filter(e=>!e.disabled).map(e=>({key:e.getAttribute(`data-${prefixes[context.id]}`) || e.name,value:e.type==='checkbox'?e.checked:e.value}));}
 const aux={
  'black-white':['.bw-helper','[data-bw="history"]@section'],
  'ultimate-ttt':['.ut-side','[data-ut="hint"]'],
@@ -57,6 +57,12 @@ function configure() {
      if(e.closest('[data-cs-slot],[data-gt-slot]')) e.closest('[data-cs-slot],[data-gt-slot]').style.display='none';
    }
  });
+ // Keep the computer's difficulty visible while account identities stay fixed.
+ if(['cant-stop','graph-territory'].includes(id)&&!duel) {
+   const type=$('type1'),label=document.createElement('label');
+   label.textContent='컴퓨터 수준';type.querySelector('[value="human"]').remove();
+   type.style.display='';label.append(type);root.querySelector('[data-screen="setup"]').append(label);
+ }
  const start=root.querySelector('[data-start],[data-bw="start"],[data-ut="start"],[data-db="start"],[data-cs="start"],[data-gt="start"],[data-hs="start"],[data-lo="start"],[data-bb="start"],[data-cb="start"],[data-xb="start"],[data-bs="start"],[data-mb="new-game"]');
  if(start) {start.dataset.launch='';start.style.display='none';}
  policy();

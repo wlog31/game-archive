@@ -4,6 +4,7 @@ import { digest, token, hashPassword, verifyPassword, validateCredentials, publi
 import { statistics } from './stats.js';
 import { handleRooms, handleBroadcast } from './rooms.js';
 import {joinedTraitorRooms} from './traitor-rooms.js';
+import {economy,matchReward,profileAvatars} from './economy.js';
 const games = new Set(['black-white','ultimate-ttt','dots-boxes','cant-stop','graph-territory','hidden-square','lights-out','function-blackbox','code-breaker','coord-baseball','battleship','money-bug','potion-lab','equation-balance']);
 const aiGames = new Set(['black-white','ultimate-ttt','dots-boxes','cant-stop','graph-territory','hidden-square','battleship']);
 const fail = (status, message) => { throw Object.assign(new Error(message), { status }); };
@@ -53,6 +54,7 @@ export async function handler(req, res) {
       res.setHeader('Set-Cookie','arcade_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'); return send({ok:true});
     }
     requireUser();
+    if(path==='/api/avatar' && ['GET','POST'].includes(req.method))return send({profile:await economy(user,req.method==='POST'?input:null)});
     if(path==='/api/account/password' && req.method==='POST') {
       if(!await store.limit(rateKey(req,'password'),10))fail(429,'비밀번호 변경 요청이 많습니다. 잠시 후 다시 시도해 주세요.');
       validateCredentials(user.nickname,input.newPassword);
@@ -79,7 +81,7 @@ export async function handler(req, res) {
       const id=path.slice('/api/matches/'.length), match=await store.get('matches',{id});
       if (!match || match.player1!==user.id) fail(404,'경기를 찾을 수 없습니다.');
       if(JSON.parse(match.settings || '{}').online)fail(403,'온라인 경기 결과는 서버에서만 기록합니다. 방에서 기권하거나 경기를 마쳐 주세요.');
-      if (match.status==='finished' && input.outcome===match.outcome && input.score===match.score) return send({ok:true});
+      if (match.status==='finished' && input.outcome===match.outcome && input.score===match.score) return send({ok:true,reward:matchReward(match,user.id)});
       if (match.status!=='playing') fail(409,'이미 종료된 경기입니다.');
       if (input.abandon) {
         await store.update('matches',{id,status:'playing'},{status:'abandoned',finished_at:new Date().toISOString()}); return send({ok:true});
@@ -89,14 +91,15 @@ export async function handler(req, res) {
       if (match.player2 && (await store.get('users',{id:match.player2}))?.status!=='approved') fail(403,'상대 계정의 승인이 취소되었습니다.');
       const updated=await store.update('matches',{id,status:'playing'},{status:'finished',outcome:input.outcome,score:input.score,finished_at:new Date().toISOString()});
       if (!updated.length) fail(409,'이미 종료된 경기입니다.');
-      return send({ok:true});
+      return send({ok:true,reward:matchReward(updated[0],user.id)});
     }
     if (path==='/api/stats' && req.method==='GET') {
-      const [users,matches]=await Promise.all([store.list('users'),store.list('matches')]);
+      const [users,matches,profiles]=await Promise.all([store.list('users'),store.list('matches'),store.list('profiles')]);
       const game=url.searchParams.get('game') || '', mode=url.searchParams.get('mode') || '';
-      const filtered=matches.filter(m=>(!game || m.game===game) && (!mode || m.mode===mode));
+      const filtered=matches.filter(m=>m.game!=='traitor' && (!game || m.game===game) && (!mode || m.mode===mode));
+      const appearances=await profileAvatars(users.map(u=>u.id),profiles);users.forEach((u,i)=>u.avatar=appearances[i]);
       const mine=filtered.filter(m=>m.player1===user.id || m.player2===user.id);
-      const h2h=users.filter(u=>u.id!==user.id && mine.some(m=>m.status==='finished' && (m.player1===u.id || m.player2===u.id))).map(u=>({...statistics([user],mine.filter(m=>m.player1===u.id || m.player2===u.id))[0],opponentId:u.id,nickname:u.nickname}));
+      const h2h=users.filter(u=>u.id!==user.id && mine.some(m=>m.status==='finished' && (m.player1===u.id || m.player2===u.id))).map(u=>({...statistics([user],mine.filter(m=>m.player1===u.id || m.player2===u.id))[0],opponentId:u.id,nickname:u.nickname,avatar:u.avatar}));
       return send({ranking:statistics(users,filtered),me:statistics([user],filtered)[0],h2h,recent:mine.sort((a,b)=>b.created_at.localeCompare(a.created_at)).slice(0,30).map(m=>({...m,score:JSON.parse(m.settings||'{}')?.scores?.[m.player2===user.id?1:0]??m.score,opponent:m.player2 ? users.find(u=>u.id===(m.player1===user.id ? m.player2 : m.player1))?.nickname : m.mode==='ai'?'컴퓨터':'개인 기록',outcome:m.player2===user.id ? ({win:'loss',loss:'win',draw:'draw'}[m.outcome]) : m.outcome}))});
     }
     if (path==='/api/admin/users' && req.method==='GET') {

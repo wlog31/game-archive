@@ -1,3 +1,4 @@
+import {avatarMarkup} from './avatar.js';
 import {art} from './art.js';
 import {traitorBoard,bindTraitor} from './traitor.js';
 import {FAMILIES,UNITS,makeFn,sampleCurve} from './games/items/graph-territory/engine.js';
@@ -5,7 +6,6 @@ import {COLORS} from './games/items/code-breaker/engine.js';
 import {FLEET} from './games/items/battleship/engine.js';
 import {LEVELS,formatPoly} from './games/items/function-blackbox/engine.js';
 import {RANGES,RECOMMENDED_ROWS,AXES,fbLabel,formatPoint} from './games/items/coord-baseball/engine.js';
-const icons=['✦','◈','♟','⚡'];
 const ids=['traitor','black-white','ultimate-ttt','dots-boxes','cant-stop','hidden-square','battleship','graph-territory','code-breaker','function-blackbox','coord-baseball'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rulesCache=new Map();
@@ -23,8 +23,9 @@ function settings(id,o){
  return first;
 }
 
-export function mountOnline({root,api,user,catalog,toast,auth,gameId,code}) {
+export function mountOnline({root,api,user,catalog,toast,auth,onFinished,gameId,code}) {
  let disposed=false,timer,room=null,busy=false,errorCount=0,lastSync=Date.now(),rendered=-1,terminalError=false,leaving=false;
+ let finishedVersion=-1;
  let draft={},pins=[],pinCursor=0,fleetDraft=FLEET.map((s,i)=>({x:0,y:i,dir:'h'}));
  const game=id=>catalog.find(g=>g.id===id);
  function stop(){disposed=true;clearTimeout(timer);clearInterval(tick);}
@@ -69,6 +70,7 @@ export function mountOnline({root,api,user,catalog,toast,auth,gameId,code}) {
  function draw(force=false){
   if(!room||disposed || (!force&&rendered===room.version))return;capture();rendered=room.version;
   const isWaiting=room.status==='waiting';
+  if(room.status==='finished'&&finishedVersion!==room.version){finishedVersion=room.version;onFinished?.();}
   if(room.status==='closed'){root.innerHTML=header()+'<div class="empty-state"><h2>방장이 방을 닫았습니다.</h2><a class="btn lime" href="#online">새로운 대전 찾기</a></div>';clearTimeout(timer);terminalError=true;return;}
   if(room.game==='traitor') {
    root.innerHTML=header()+traitorBoard(room,draft)+sharedFooter();
@@ -80,13 +82,12 @@ export function mountOnline({root,api,user,catalog,toast,auth,gameId,code}) {
    return;
   }
   if(isWaiting){
-   root.innerHTML=header()+`<p class="mode-notice">서로 다른 기기에서 자기 계정으로 접속합니다. 두 플레이어가 모두 준비하면 자동으로 시작됩니다.</p><section class="seats online-seats">${[0,1].map((i)=>`${i===1?'<div class="versus">VS</div>':''}<article class="player-seat ${room.ready[i]?'ready':''}"><div class="seat-label">${i===0?'HOST · PLAYER 01':'CHALLENGER · PLAYER 02'}${room.seat===i?' · 나':''}</div><div class="seat-identity"><span class="seat-avatar ${i===1?'pink':''}">${icons[room.avatars[i]]}</span><div><h3>${esc(room.names[i]||'상대 입장 대기 중')}</h3><small>${i===0?'방장':room.names[i]?'방 코드로 입장한 플레이어':'초대 링크 또는 방 코드를 공유해 주세요'}</small></div></div>${room.seat===i?`<div class="avatar-options" aria-label="내 캐릭터 선택">${icons.map((v,n)=>`<button data-avatar="${n}" data-request aria-label="캐릭터 ${n+1}" aria-pressed="${room.avatars[i]===n}" class="${room.avatars[i]===n?'chosen':''}">${v}</button>`).join('')}</div><button id="online-ready" data-request class="btn ready-button ${room.ready[i]?'is-ready':''}">${room.ready[i]?'✓ 준비 완료 · 취소하기':'준비하기'}</button>`:`<div class="bot-ready">${room.names[i]?(room.ready[i]?'✓ 준비 완료':'설정 확인 중'):'입장을 기다리는 중'}</div>`}</article>`).join('')}</section><div class="setup-heading"><h2>함께 플레이할 설정</h2><span>${room.seat===0?'설정을 바꾸면 두 사람의 준비가 해제됩니다':'방장이 설정을 정합니다'}</span></div><section class="online-panel online-options">${settings(room.game,room.options)}</section><details class="room-rules"><summary>시작 전에 게임 설명 읽기 <span>HOW TO PLAY</span></summary><div id="online-rules"></div></details><div class="online-ready-note">${!room.hasGuest?'상대방이 입장하면 함께 준비할 수 있어요.':room.ready.every(Boolean)?'경기를 시작하고 있습니다.':'각자 준비하기를 눌러 주세요. 상대의 준비 버튼은 누를 수 없습니다.'}</div>`+sharedFooter();
+   root.innerHTML=header()+`<p class="mode-notice">서로 다른 기기에서 자기 계정으로 접속합니다. 두 플레이어가 모두 준비하면 자동으로 시작됩니다. 승리 보상은 30코인이에요.</p><section class="seats online-seats">${[0,1].map((i)=>`${i===1?'<div class="versus">VS</div>':''}<article class="player-seat ${room.ready[i]?'ready':''}"><div class="seat-label">${i===0?'HOST · PLAYER 01':'CHALLENGER · PLAYER 02'}${room.seat===i?' · 나':''}</div><div class="seat-identity">${avatarMarkup(room.appearances?.[i])}<div><h3>${esc(room.names[i]||'상대 입장 대기 중')}</h3><small>${i===0?'방장':room.names[i]?'방 코드로 입장한 플레이어':'초대 링크 또는 방 코드를 공유해 주세요'}</small></div></div>${room.seat===i?`<a class="text-button" href="#shop">아바타 꾸미기 ↗</a><button id="online-ready" data-request class="btn ready-button ${room.ready[i]?'is-ready':''}">${room.ready[i]?'✓ 준비 완료 · 취소하기':'준비하기'}</button>`:`<div class="bot-ready">${room.names[i]?(room.ready[i]?'✓ 준비 완료':'설정 확인 중'):'입장을 기다리는 중'}</div>`}</article>`).join('')}</section><div class="setup-heading"><h2>함께 플레이할 설정</h2><span>${room.seat===0?'설정을 바꾸면 두 사람의 준비가 해제됩니다':'방장이 설정을 정합니다'}</span></div><section class="online-panel online-options">${settings(room.game,room.options)}</section><details class="room-rules"><summary>시작 전에 게임 설명 읽기 <span>HOW TO PLAY</span></summary><div id="online-rules"></div></details><div class="online-ready-note">${!room.hasGuest?'상대방이 입장하면 함께 준비할 수 있어요.':room.ready.every(Boolean)?'경기를 시작하고 있습니다.':'각자 준비하기를 눌러 주세요. 상대의 준비 버튼은 누를 수 없습니다.'}</div>`+sharedFooter();
    root.querySelectorAll('[data-option]').forEach(el=>{el.disabled=room.seat!==0;el.onchange=()=>{const o={...room.options};root.querySelectorAll('[data-option]').forEach(e=>{let value=e.value;if(['true','false'].includes(value))value=value==='true';else if(!['unit','board','level','range'].includes(e.dataset.option)&&!['random','auto'].includes(value))value=Number(value);o[e.dataset.option]=value;});send('settings',{options:o});};});
-   root.querySelectorAll('[data-avatar]').forEach(el=>el.onclick=()=>send('avatar',{avatar:+el.dataset.avatar}));
    root.querySelector('#online-ready').onclick=()=>send('ready',{ready:!room.ready[room.seat]});loadRules();
   }else{
    const s=room.gameState,finished=room.status==='finished',myTurn=s.turn===room.seat;
-   root.innerHTML=header()+`<div class="online-score">${room.names.map((name,i)=>`<article class="${s.turn===i?'active':''} p${i}"><span>${icons[room.avatars[i]]}</span><div><b>${esc(name)}</b><small>${i===room.seat?'나의 화면':'상대 플레이어'}</small></div><strong>${s.scores?.[i]??'?'}</strong></article>`).join('')}</div><div class="online-turnbar"><span>${finished?'경기 종료':s.turn===null?'각자의 화면에서 진행하세요':myTurn?'지금은 내 차례입니다':'상대의 차례를 기다립니다'}</span>${!finished?'<span>제한 시간 <time id="turn-deadline"></time></span>':''}</div><section class="online-board" id="online-board">${board(room,s,draft,pins,pinCursor,fleetDraft)}</section>${finished?`<section id="online-result" class="online-panel online-result"><div><p class="eyebrow">GG, WELL PLAYED</p><h2>${s.winner===-1?'팽팽한 승부, 무승부!':s.winner===room.seat?'멋진 한 판, 승리!':'다음 한 수를 기대할게요.'}</h2><p class="muted">${s.reason?esc(s.reason)+' · ':''}서버에서 전적을 저장했습니다. 상대별 승률과 순위에 반영됩니다.</p></div><div class="result-actions"><button class="btn lime" data-request id="online-rematch">새 대결 준비</button><a href="#records" class="btn">전적 보기</a></div></section>`:''}`+sharedFooter();
+   root.innerHTML=header()+`<div class="online-score">${room.names.map((name,i)=>`<article class="${s.turn===i?'active':''} p${i}">${avatarMarkup(room.appearances?.[i])}<div><b>${esc(name)}</b><small>${i===room.seat?'나의 화면':'상대 플레이어'}</small></div><strong>${s.scores?.[i]??'?'}</strong></article>`).join('')}</div><div class="online-turnbar"><span>${finished?'경기 종료':s.turn===null?'각자의 화면에서 진행하세요':myTurn?'지금은 내 차례입니다':'상대의 차례를 기다립니다'}</span>${!finished?'<span>제한 시간 <time id="turn-deadline"></time></span>':''}</div><section class="online-board" id="online-board">${board(room,s,draft,pins,pinCursor,fleetDraft)}</section>${finished?`<section id="online-result" class="online-panel online-result"><div><p class="eyebrow">GG, WELL PLAYED</p><h2>${s.winner===-1?'팽팽한 승부, 무승부!':s.winner===room.seat?'멋진 한 판, 승리!':'다음 한 수를 기대할게요.'}</h2><p class="muted">${s.reason?esc(s.reason)+' · ':''}서버에서 전적을 저장했습니다. 상대별 승률과 순위에 반영됩니다.</p>${s.winner===room.seat?'<p class="reward-note">승리 보상 +30 코인! <a href="#shop">상점에서 꾸미기 ↗</a></p>':''}</div><div class="result-actions"><button class="btn lime" data-request id="online-rematch">새 대결 준비</button><a href="#records" class="btn">전적 보기</a></div></section>`:''}`+sharedFooter();
    root.querySelector('#online-rematch')?.addEventListener('click',()=>{draft={};pins=[];send('rematch');});bindBoard();restore();
   }
   bindShared();updateConnection();if(room.status==='finished')root.querySelectorAll('#online-board button,#online-board input,#online-board select').forEach(b=>b.disabled=true);if(busy)root.querySelectorAll('[data-request]').forEach(b=>b.disabled=true);
