@@ -7,7 +7,7 @@ export const meta = {
   category: "arcade",
   type: "games",
   title: "얼티밋 틱택토",
-  summary: "3×3 큰 판 안의 작은 틱택토 판 9개. 내가 둔 칸의 위치가 상대가 둘 판을 정하는 전략 게임입니다.",
+  summary: "3×3 큰 판 안의 작은 틱택토 판 9개. 작은 판 하나에서 먼저 세 칸을 이으면 승리합니다. 내가 둔 칸의 위치가 상대가 둘 판을 정합니다.",
   mark: "#",
   hash: "#ultimate-ttt",
   stylesheet: "./games/items/ultimate-ttt/style.css",
@@ -28,7 +28,7 @@ export function render() {
         <section class="ut-intro">
           <p class="eyebrow">틱택토 안의 틱택토</p>
           <h1 id="ultimateTttTitle">얼티밋 <span>틱택토</span></h1>
-          <p>작은 판에서 이겨 큰 판의 칸을 차지하고, 큰 판에서 세 칸을 한 줄로 먼저 이으면 승리합니다. 내가 둔 칸의 위치가 곧 상대가 둘 작은 판이 되므로, 한 수 한 수가 상대의 다음 수를 정합니다.</p>
+          <p>작은 판 하나에서 자기 표시 세 칸을 가로·세로·대각선으로 먼저 이으면 즉시 승리합니다. 내가 둔 칸의 위치가 곧 상대가 둘 작은 판이 되므로, 한 수 한 수가 상대의 다음 수를 정합니다.</p>
         </section>
 
         <section class="ut-panel ut-setup">
@@ -77,8 +77,8 @@ export function render() {
           <li>첫 수는 아무 작은 판의 아무 칸에나 둘 수 있습니다.</li>
           <li>그다음부터는 <b>직전 상대가 작은 판 안에서 둔 칸의 위치</b>와 같은 위치의 작은 판에 두어야 합니다. 예를 들어 상대가 어떤 작은 판의 ‘오른쪽 위’ 칸에 두었다면, 나는 큰 판의 ‘오른쪽 위’ 작은 판에 둡니다.</li>
           <li>가야 할 작은 판이 이미 승부가 났거나 빈칸이 없으면, 승부가 나지 않은 아무 작은 판의 빈칸에나 둘 수 있습니다.</li>
-          <li>작은 판에서 자기 표시 3개를 가로·세로·대각선으로 이으면 그 작은 판을 차지합니다. 차지한 판에는 더 이상 둘 수 없습니다. 칸이 다 찼는데 아무도 잇지 못하면 그 판은 무승부로 누구의 것도 아닙니다.</li>
-          <li>차지한 작은 판 3개를 큰 판에서 가로·세로·대각선으로 이으면 최종 승리합니다. 모든 작은 판의 승부가 났는데 아무도 잇지 못하면 무승부입니다.</li>
+          <li>작은 판 하나에서 자기 표시 3개를 가로·세로·대각선으로 먼저 이으면 즉시 게임에서 승리합니다. 칸이 다 찼는데 아무도 잇지 못하면 그 판은 무승부입니다.</li>
+          <li>모든 작은 판이 무승부로 끝나면 게임도 무승부입니다.</li>
           <li>컴퓨터 ‘어려움’ 수준은 몬테카를로 트리 탐색(MCTS)을 씁니다. 가능한 수마다 끝까지 무작위로 두어 보는 시뮬레이션을 수만 번 반복하고, 이긴 비율이 높으면서 충분히 탐색한 수를 고릅니다.</li>
         </ul>
       </details>
@@ -148,14 +148,14 @@ export function mount(root, { backToCatalog, goHome } = {}) {
 
   function renderBoard() {
     const last = lastMove(game);
-    const bigLine = game.winner && game.winner !== "draw" ? findLine(game.boards) : null;
+    const winningBoard = game.winner && game.winner !== "draw" ? last?.b : null;
     const humanCanPlay = !game.winner && !aiTurn();
     $("board").dataset.turn = game.turn;
     $("board").innerHTML = game.cells.map((cells, b) => {
       const owner = game.boards[b];
       const playable = !game.winner && owner === null && (game.active === null || game.active === b);
       const line = owner === "X" || owner === "O" ? findLine(cells) : null;
-      const classes = ["ut-small", playable ? "is-playable" : "", owner ? `is-decided is-${owner.toLowerCase()}` : "", bigLine?.includes(b) ? "is-big-line" : ""].join(" ");
+      const classes = ["ut-small", playable ? "is-playable" : "", owner ? `is-decided is-${owner.toLowerCase()}` : "", winningBoard === b ? "is-big-line" : ""].join(" ");
       const buttons = cells.map((v, c) => {
         const legal = humanCanPlay && isLegal(game, b, c);
         const isLast = last && last.b === b && last.c === c;
@@ -168,7 +168,7 @@ export function mount(root, { backToCatalog, goHome } = {}) {
   }
 
   function statusText() {
-    if (game.winner === "draw") return "모든 작은 판의 승부가 났지만 아무도 세 칸을 잇지 못했습니다.";
+    if (game.winner === "draw") return "모든 작은 판이 무승부로 끝났습니다.";
     if (game.winner) return `${markHtml(game.winner)} ${name(game.winner)}의 승리!`;
     const who = `${markHtml(game.turn)} ${name(game.turn)}`;
     if (thinking || aiTurn()) return `${who}가 생각하는 중…`;

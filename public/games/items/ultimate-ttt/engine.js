@@ -60,7 +60,7 @@ export function applyMove(s, b, c) {
   if (findLine(s.cells[b])) s.boards[b] = mark;
   else if (s.cells[b].every((v) => v !== null)) s.boards[b] = "draw";
 
-  if (s.boards[b] === mark && findLine(s.boards)) s.winner = mark;
+  if (s.boards[b] === mark) s.winner = mark;
   else if (s.boards.every((v) => v !== null)) s.winner = "draw";
 
   s.active = s.boards[c] === null ? c : null;

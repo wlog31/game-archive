@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createGame, legalMoves, play, undo, sendTarget, boardCounts } from "./engine.js";
+import { createGame, legalMoves, play, undo, sendTarget, boardCounts, LINES } from "./engine.js";
 import { chooseMove } from "./ai.js";
 
 const playAll = (moves, game = createGame()) => moves.reduce((g, [b, c]) => play(g, b, c), game);
@@ -25,28 +25,47 @@ test("occupied cell is ignored", () => {
 });
 
 
-test("winning a small board claims it and sends to free choice when target is decided", () => {
-  // X: 판4의 0,1,2 / O는 다른 판에 둔다
-  const game = playAll([[4, 0], [0, 4], [4, 1], [1, 4], [4, 2]]);
+test("the first small board win ends the game immediately", () => {
+  const moves = [[4, 0], [0, 4], [4, 1], [1, 4], [4, 2]];
+  const game = playAll(moves);
   assert.equal(game.boards[4], "X");
-  assert.equal(game.active, 2);
-  // O가 판2의 가운데(4)에 두면 승부가 난 판4로 가야 하므로 X는 자유롭게 둔다.
-  const next = play(game, 2, 4);
-  assert.equal(next.active, null);
-  assert.ok(legalMoves(next).every(([b]) => b !== 4));
-  assert.equal(sendTarget(game, 2, 4), null);
-  assert.deepEqual(boardCounts(next), { X: 1, O: 0, draw: 0 });
+  assert.equal(game.winner, "X");
+  assert.deepEqual(legalMoves(game), []);
+  assert.equal(play(game, 2, 4), game);
+  assert.deepEqual(boardCounts(game), { X: 1, O: 0, draw: 0 });
+  const back = undo(game);
+  assert.equal(back.winner, null);
+  assert.equal(back.boards[4], null);
+  assert.equal(play(back, 4, 2).winner, "X");
 });
 
-test("three claimed boards in a row wins the game", () => {
+test("either player wins with any small board row, column, or diagonal", () => {
+  for (const mark of ["X", "O"]) {
+    for (const line of LINES) {
+      const game = createGame();
+      game.turn = mark;
+      game.active = 4;
+      game.cells[4][line[0]] = mark;
+      game.cells[4][line[1]] = mark;
+      const won = play(game, 4, line[2]);
+      assert.equal(won.winner, mark);
+      assert.deepEqual(legalMoves(won), []);
+    }
+  }
+});
+
+test("a drawn small board allows free choice and only all drawn boards end in a draw", () => {
   const game = createGame();
-  game.boards = ["X", "X", null, null, null, null, null, null, null];
-  game.cells[2] = ["X", "X", null, null, null, null, null, null, null];
-  game.active = 2;
-  const won = play(game, 2, 2);
-  assert.equal(won.boards[2], "X");
-  assert.equal(won.winner, "X");
-  assert.deepEqual(legalMoves(won), []);
+  game.cells[4] = ["X", "O", "X", "X", null, "O", "O", "X", "O"];
+  assert.equal(sendTarget(game, 4, 4), null);
+  const next = play(game, 4, 4);
+  assert.equal(next.boards[4], "draw");
+  assert.equal(next.winner, null);
+  assert.equal(next.active, null);
+  assert.ok(legalMoves(next).every(([b]) => b !== 4));
+  game.boards = Array(9).fill("draw");
+  game.boards[4] = null;
+  assert.equal(play(game, 4, 4).winner, "draw");
 });
 
 test("undo replays moves", () => {
@@ -59,7 +78,6 @@ test("undo replays moves", () => {
 
 test("ai returns legal moves and takes an immediate win", () => {
   const game = createGame();
-  game.boards = ["O", "O", null, null, null, null, null, null, null];
   game.cells[2] = ["O", "O", null, null, null, null, null, null, null];
   game.active = 2;
   game.turn = "O";
@@ -75,4 +93,12 @@ test("ai returns legal moves and takes an immediate win", () => {
     g = next;
   }
   assert.ok(g.winner);
+});
+
+test("normal AI avoids sending the opponent to an immediate small board win", () => {
+  const game = createGame();
+  game.active = 4;
+  game.cells[4] = [null, null, "X", "O", "X", "X", "O", "X", "O"];
+  game.cells[0] = ["O", "O", null, null, null, null, null, null, null];
+  assert.deepEqual(chooseMove(game, "normal", { random: () => 0 }), [4, 1]);
 });

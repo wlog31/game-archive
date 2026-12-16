@@ -27,7 +27,8 @@ async function timeout(room){
   if(room.status!=='playing' || Date.parse(room.deadline_at)>Date.now())return room;
   const state=unpack(room.state),g=state.data;let turn=whoseTurn(room.game,state);
   if(room.game==='black-white' && g.phase==='result')turn=g.nextLeader;
-  if(room.game==='code-breaker' && g.phase==='round-result')turn=g.maker;
+  if(room.game==='code-breaker' && g.phase==='round-result')turn=g.first;
+  if(room.game==='code-breaker' && g.phase==='secret')turn=g.secrets[0]&&!g.secrets[1]?1:!g.secrets[0]&&g.secrets[1]?0:null;
   if(room.game==='battleship' && g.phase==='place')turn=g.sides[0]&&!g.sides[1]?1:!g.sides[0]&&g.sides[1]?0:null;
   if(room.game==='coord-baseball' && g.phase==='secret')turn=g.secrets[0]&&!g.secrets[1]?1:!g.secrets[0]&&g.secrets[1]?0:null;
   if(room.game==='function-blackbox')turn=g.players[0].done&&!g.players[1].done?1:!g.players[0].done&&g.players[1].done?0:null;

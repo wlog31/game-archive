@@ -74,3 +74,14 @@ test('blackbox simultaneous solving hides the secret, peer observations and peer
  state=moveGame('function-blackbox',state,options,1,{type:'giveup'});assert.equal(state.winner,0);
  assert.deepEqual(gameView('function-blackbox',state,1,options).answer,state.data.secret);
 });
+
+test('ultimate tic tac toe ends online play at the first small board win',()=>{
+ let {options,state}=setup('ultimate-ttt');
+ for(const [i,[board,cell]] of [[4,0],[0,4],[4,1],[1,4],[4,2]].entries()){
+  state=moveGame('ultimate-ttt',state,options,i%2,{type:'play',board,cell});
+ }
+ assert.equal(state.winner,0);
+ assert.deepEqual(state.scores,[1,0]);
+ assert.equal(gameView('ultimate-ttt',state,1,options).winner,0);
+ assert.throws(()=>moveGame('ultimate-ttt',state,options,1,{type:'play',board:2,cell:4}));
+});

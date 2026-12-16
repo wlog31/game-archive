@@ -34,32 +34,14 @@ function heuristicScore(s, b, c, random) {
   if (after.winner === me) return 100000;
 
   let score = random() * 2;
-  if (after.boards[b] === me) {
-    score += 60 + POSITION_WEIGHT[b] * 4;
-    score += threats(after.boards, me) * 40; // 큰 판에서 이기기 직전 상태를 만든다
-  }
-  // 상대가 이 칸으로 작은 판을 이기려던 것을 막는다
-  const blocked = cloneState(s);
-  blocked.turn = opp;
-  applyMove(blocked, b, c);
-  if (blocked.boards[b] === opp) score += 35 + (findLine(blocked.boards) ? 500 : 0);
-
   if (after.boards[b] === null) score += threats(after.cells[b], me) * 6;
   score += POSITION_WEIGHT[c];
 
-  // 상대를 어디로 보내는가
-  if (after.active === null) {
-    score -= 30; // 상대에게 자유 선택권을 주는 것은 손해
-  } else {
-    const target = after.active;
-    if (canWinBoard(after, target, opp)) {
-      score -= 45;
-      const test = cloneState(after);
-      test.boards[target] = opp;
-      if (findLine(test.boards)) score -= 2000; // 상대가 그 판을 이기면 게임이 끝난다
-    }
-    if (threats(after.cells[target], me) > 0) score -= 8; // 내 기회를 상대가 막게 된다
-  }
+  // 작은 판 하나만 이겨도 게임이 끝나므로 상대의 즉시 승리 수를 피한다.
+  const targets = after.active === null ? after.boards.map((_, i) => i) : [after.active];
+  if (targets.some((target) => canWinBoard(after, target, opp))) score -= 10000;
+  if (after.active === null) score -= 30;
+  else if (threats(after.cells[after.active], me) > 0) score -= 8;
   return score;
 }
 

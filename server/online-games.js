@@ -26,7 +26,7 @@ export function gameOptions(id, input={}) {
   if(id==='hidden-square')return {...common,size:choose(input.size,[5,6,7,8],6)};
   if(id==='graph-territory')return {...common,unit:choose(input.unit,Object.keys(gt.UNITS),'linear'),rounds:choose(input.rounds,[3,5,8],5),obstacles:choose(input.obstacles,[4,8,12],8),bonus:input.bonus!==false};
   if(id==='battleship')return {...common,board:choose(input.board,['q1','center'],'q1'),laser:choose(input.laser,[0,2,3,5],3),sonar:choose(input.sonar,[0,2,3,5],3)};
-  if(id==='code-breaker')return {colors:choose(input.colors,[4,5,6,7,8],6),pegs:choose(input.pegs,[3,4,5],4),rows:choose(input.rows,[8,10,12],10),rounds:choose(input.rounds,[1,2,3],1),dup:input.dup!==false};
+  if(id==='code-breaker')return {...common,colors:choose(input.colors,[4,5,6,7,8],6),pegs:choose(input.pegs,[3,4,5],4),rows:choose(input.rows,[8,10,12],10),rounds:choose(input.rounds,[1,2,3],1),dup:input.dup!==false};
   if(id==='coord-baseball'){const dim=choose(input.dim,[2,3],2),range=choose(input.range,Object.keys(xb.RANGES),'0-9');return {...common,dim,range,rows:choose(input.rows,[6,7,8,9,10,11,12,13,15,'auto'],'auto')};}
   if(id==='function-blackbox')return {level:choose(String(input.level),['1','2','3','u'],'2'),range:choose(input.range,[5,9],5)};
   return common;
@@ -42,7 +42,7 @@ export function startGame(id,options,names) {
     case 'cant-stop': data=cs.createGame({players,first});break;
     case 'graph-territory': data=gt.createGame({...options,players,first,rng});break;
     case 'battleship': data={board:bs.BOARDS[options.board],sides:[null,null],turn:first,phase:'place',charges:[{laser:options.laser,sonar:options.sonar},{laser:options.laser,sonar:options.sonar}],turns:[0,0],last:[null,null]};break;
-    case 'code-breaker': data={index:0,total:options.rounds*2,maker:0,phase:'secret',secret:null,history:[],scores:[0,0],last:null};break;
+    case 'code-breaker': data={index:0,total:options.rounds,first,turn:first,phase:'secret',secrets:[null,null],histories:[[],[]],solved:[false,false],scores:[0,0],last:null};break;
     // Each player hides a point for the other. Guess histories (point + verdict) are public; secrets are not.
     case 'coord-baseball': data={phase:'secret',first,turn:first,secrets:[null,null],histories:[[],[]],solved:[null,null]};break;
     // Both players solve the same server-generated polynomial. Neither receives its coefficients.
@@ -60,7 +60,7 @@ export function whoseTurn(id,state) {
   if(id==='cant-stop'||id==='graph-territory')return g.turn;
   if(id==='battleship')return g.phase==='place'?null:g.turn;
   if(id==='coord-baseball')return g.phase==='guess'?g.turn:null;
-  if(id==='code-breaker')return g.phase==='secret'?g.maker:g.phase==='guess'?1-g.maker:null;
+  if(id==='code-breaker')return g.phase==='guess'?g.turn:null;
   return null;
 }
 function setNativeWinner(state,winner) { if(winner!==null && winner!==undefined)state.winner=winner==='draw'?-1:typeof winner==='number'?winner:['X','A'].includes(winner)?0:1; }
@@ -113,11 +113,28 @@ export function moveGame(id,current,options,seat,action) {
     }
     case 'code-breaker': {
       const validCode=code=>Array.isArray(code)&&code.length===options.pegs&&code.every(n=>integer(n,0,options.colors-1))&&(options.dup||new Set(code).size===code.length);
-      if(g.phase==='secret') {expect(action.type==='secret' && validCode(action.code),'조건에 맞는 비밀 코드를 정하세요.');g.secret=action.code.slice();g.phase='guess';}
-      else if(g.phase==='guess') {
-        expect(action.type==='guess' && validCode(action.code),'모든 색 핀을 채우세요.');const feedback=cb.score(g.secret,action.code);g.history.push({code:action.code.slice(),feedback});
-        if(feedback.black===options.pegs || g.history.length>=options.rows) {g.last={solved:feedback.black===options.pegs,secret:g.secret.slice(),turns:g.history.length};g.scores[g.maker]+=g.history.length+(g.last.solved?0:1);g.phase='round-result';if(g.index+1===g.total)state.winner=g.scores[0]===g.scores[1]?-1:g.scores[0]>g.scores[1]?0:1;}
-      } else {expect(action.type==='next' && seat===g.maker,'출제자가 다음 판을 시작합니다.');g.index++;g.maker=1-g.maker;g.phase='secret';g.secret=null;g.history=[];g.last=null;}
+      if(g.phase==='secret') {
+        expect(!g.secrets[seat],'이미 비밀 코드를 정했습니다.');
+        expect(action.type==='secret' && validCode(action.code),'조건에 맞는 비밀 코드를 정하세요.');
+        g.secrets[seat]=action.code.slice();if(g.secrets.every(Boolean))g.phase='guess';
+      } else if(g.phase==='guess') {
+        expect(action.type==='guess' && validCode(action.code),'모든 색 핀을 채우세요.');
+        const feedback=cb.score(g.secrets[1-seat],action.code);
+        g.histories[seat].push({code:action.code.slice(),feedback});
+        g.solved[seat]=feedback.black===options.pegs;
+        // Finish each pair of guesses before deciding the result, giving both equal chances.
+        if(seat===g.first)g.turn=1-seat;
+        else if(g.solved.some(Boolean)||g.histories[seat].length>=options.rows) {
+          const winner=g.solved[0]===g.solved[1]?-1:g.solved[0]?0:1;
+          if(winner!==-1)g.scores[winner]++;
+          g.last={winner,solved:g.solved.slice(),turns:g.histories.map(h=>h.length),secrets:g.secrets.map(c=>c.slice())};
+          g.phase='round-result';
+          if(g.index+1===g.total)state.winner=g.scores[0]===g.scores[1]?-1:g.scores[0]>g.scores[1]?0:1;
+        } else g.turn=g.first;
+      } else {
+        expect(action.type==='next' && seat===g.first,'이번 라운드의 선공이 다음 라운드를 시작합니다.');
+        g.index++;g.first=1-g.first;g.turn=g.first;g.phase='secret';g.secrets=[null,null];g.histories=[[],[]];g.solved=[false,false];g.last=null;
+      }
       state.scores=g.scores.slice();break;
     }
     case 'coord-baseball': {
@@ -160,7 +177,7 @@ export function gameView(id,state,seat,options) {
   // Construct projections explicitly for games containing private information.
   if(id==='black-white')return {...base,phase:g.phase,round:g.round,leader:g.leader,nextLeader:g.nextLeader,hand:g.hands[seat],counts:[bw.colorCounts(g,0),bw.colorCounts(g,1)],lead:g.lead?{player:g.lead.player,color:bw.colorOf(g.lead.tile)}:null,last:g.history.length?{winner:g.history.at(-1).winner,colors:g.history.at(-1).tiles.map(bw.colorOf)}:null};
   if(id==='battleship')return {...base,phase:g.phase,board:g.board,turns:g.turns.slice(),turnLimit:bs.TURN_LIMIT,placed:g.sides.map(Boolean),own:g.sides[seat]?{ships:g.sides[seat].ships,shots:[...g.sides[seat].shots]}:null,enemy:g.sides[1-seat]?{shots:[...bs.attackerView(g.sides[1-seat])],remaining:bs.shipCellTotal(g.sides[1-seat])-bs.hitCount(g.sides[1-seat])}:null,charges:g.charges[seat],last:g.last[seat]};
-  if(id==='code-breaker')return {...base,phase:g.phase,index:g.index,total:g.total,maker:g.maker,history:g.history,secret:g.phase==='secret'&&seat===g.maker?null:g.phase==='guess'&&seat===g.maker?g.secret:null,last:g.last};
+  if(id==='code-breaker')return {...base,...cbPublic(g),secret:g.secrets[seat]};
   if(id==='coord-baseball')return {...base,...xbPublic(g,options,state),secret:g.secrets[seat]};
   if(id==='function-blackbox')return {...base,phase:g.phase,level:options.level,own:g.players[seat],done:g.players.map(p=>p.done),scores:state.winner===null?null:state.scores,answer:state.winner!==null?g.secret:null};
   if(id==='ultimate-ttt')return {...base,cells:g.cells,boards:g.boards,active:g.active};
@@ -176,7 +193,7 @@ export function broadcastView(id,state,options) {
   const g=state.data,base={winner:state.winner,scores:state.scores,turn:whoseTurn(id,state),reason:state.reason||null};
   if(id==='black-white')return {...base,phase:g.phase,round:g.round,leader:g.leader,counts:[bw.colorCounts(g,0),bw.colorCounts(g,1)],lead:g.lead?{player:g.lead.player,color:bw.colorOf(g.lead.tile)}:null,last:g.history.length?{winner:g.history.at(-1).winner,colors:g.history.at(-1).tiles.map(bw.colorOf)}:null};
   if(id==='battleship')return {...base,phase:g.phase,board:g.board,turns:g.turns.slice(),turnLimit:bs.TURN_LIMIT,placed:g.sides.map(Boolean),seas:g.sides.map(side=>side?{shots:[...bs.attackerView(side)],remaining:bs.shipCellTotal(side)-bs.hitCount(side)}:null)};
-  if(id==='code-breaker')return {...base,phase:g.phase,index:g.index,total:g.total,maker:g.maker,history:g.history.map(h=>({code:h.code,feedback:h.feedback})),last:g.last?{solved:g.last.solved,turns:g.last.turns,secret:g.last.secret}:null};
+  if(id==='code-breaker')return {...base,...cbPublic(g)};
   if(id==='coord-baseball')return {...base,...xbPublic(g,options,state)};
   if(id==='function-blackbox')return {...base,scores:state.winner===null?null:state.scores,phase:g.phase,level:options.level,done:g.players.map(p=>p.done),...(state.winner!==null?{answer:g.secret,results:g.players.map(p=>({cost:p.cost,wrong:p.wrong,solved:p.solved,points:p.points}))}:{})};
   return gameView(id,state,0,options);
@@ -187,4 +204,9 @@ export const xbRows = options => options.rows==='auto' ? xb.RECOMMENDED_ROWS[opt
 function xbPublic(g,options,state) {
   const {lo,hi}=xb.RANGES[options.range];
   return {phase:g.phase,dim:options.dim,lo,hi,rows:xbRows(options),first:g.first,placed:g.secrets.map(Boolean),histories:g.histories,solved:g.solved,answers:state.winner!==null&&g.secrets.every(Boolean)?g.secrets:null};
+}
+
+// Only completed rounds reveal both codes to spectators and opponents.
+function cbPublic(g) {
+  return {phase:g.phase,index:g.index,total:g.total,first:g.first,placed:g.secrets.map(Boolean),histories:g.histories,last:g.last};
 }

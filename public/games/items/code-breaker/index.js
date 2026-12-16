@@ -9,7 +9,7 @@ export const meta = {
   category: "arcade",
   type: "games",
   title: "코드 브레이커",
-  summary: "숨겨진 색 코드를 검정·흰 키 핀 힌트만으로 추리합니다. 혼자, 컴퓨터와, 친구와 역할을 바꿔 가며 겨루는 코드 브레이킹 게임.",
+  summary: "숨겨진 색 코드를 검정·흰 키 핀 힌트만으로 추리합니다. 혼자, 컴퓨터와, 친구와 동시에 출제하고 번갈아 추측하는 코드 브레이킹 게임.",
   mark: "🔐",
   hash: "#code-breaker",
   stylesheet: "./games/items/code-breaker/style.css",
@@ -60,7 +60,7 @@ export function render() {
           <div class="cb-modes" role="radiogroup" aria-label="게임 방식">
             <label class="cb-mode"><input type="radio" name="cb-mode" value="solo" checked><span><b>혼자 추리</b><small>컴퓨터가 무작위로 숨긴 코드를 맞힙니다.</small></span></label>
             <label class="cb-mode"><input type="radio" name="cb-mode" value="ai"><span><b>컴퓨터가 추리</b><small>내가 코드를 숨기면 컴퓨터가 미니맥스 전략으로 맞힙니다.</small></span></label>
-            <label class="cb-mode"><input type="radio" name="cb-mode" value="duel"><span><b>둘이 대결</b><small>메이커와 브레이커를 번갈아 맡고 토너먼트 점수로 겨룹니다.</small></span></label>
+            <label class="cb-mode"><input type="radio" name="cb-mode" value="duel"><span><b>둘이 대결</b><small>각자 코드를 숨긴 뒤 번갈아 상대 코드를 맞힙니다.</small></span></label>
           </div>
           <div class="cb-fields">
             <label>색 수<select data-cb="colors">${range(MIN_COLORS, MAX_COLORS).map((n) => `<option value="${n}" ${n === 6 ? "selected" : ""}>${n}가지</option>`).join("")}</select></label>
@@ -71,7 +71,7 @@ export function render() {
           <div class="cb-fields" data-cb="duel-fields" hidden>
             <label>플레이어 1<input data-cb="name0" maxlength="10" value="플레이어 1"></label>
             <label>플레이어 2<input data-cb="name1" maxlength="10" value="플레이어 2"></label>
-            <label>라운드 수<select data-cb="rounds">${[1, 2, 3].map((n) => `<option value="${n}" ${n === 2 ? "selected" : ""}>${n}라운드 (${n * 2}판)</option>`).join("")}</select></label>
+            <label>라운드 수<select data-cb="rounds">${[1, 2, 3].map((n) => `<option value="${n}" ${n === 2 ? "selected" : ""}>${n}라운드</option>`).join("")}</select></label>
           </div>
           <label class="cb-check"><input type="checkbox" data-cb="assist" checked> 추리 도우미: 남은 후보 수·정보량 표시, 앞선 힌트와 모순되는 추측 알림</label>
           <p class="cb-muted" data-cb="space"></p>
@@ -145,7 +145,7 @@ export function render() {
           <li><b>추측과 피드백</b> 코드브레이커가 추측 코드를 내면 <b>검정 핀</b> = 색과 위치가 모두 맞은 핀 수, <b>흰 핀</b> = 색은 맞지만 위치가 틀린 핀 수. 키 핀은 순서와 상관없습니다(예: 검정 2·흰 1 → 둘은 완벽히 맞고 하나는 색만 맞음).</li>
           <li><b>중복 색 계산</b> 같은 색은 한 번씩만 짝지어 셉니다. 비밀이 빨강·노랑·초록·파랑일 때 빨강·빨강·빨강·빨강을 내면 검정 1·흰 0입니다.</li>
           <li><b>승패</b> 기회(보통 10번) 안에 검정 핀 4개를 받으면 브레이커 승리, 못 맞히면 메이커 승리.</li>
-          <li><b>토너먼트 점수</b> 둘이 대결에서는 메이커가 브레이커의 추측 횟수만큼 점수를 얻고, 끝내 못 맞히면 1점을 더 얻습니다. 역할을 바꿔 가며 같은 판 수를 치른 뒤 점수가 높은 사람이 이깁니다. 즉 <b>적은 횟수로 맞힐수록</b> 상대에게 점수를 덜 줍니다.</li>
+          <li><b>둘이 대결</b> 두 사람이 먼저 각자의 비밀 코드를 정한 뒤 번갈아 상대 코드를 추측합니다. 같은 화면에서는 상대가 보지 않도록 코드를 차례로 입력합니다. 선공이 맞혀도 후공에게 같은 횟수의 기회를 줍니다. 같은 횟수로 둘 다 맞히거나 둘 다 기회를 소진하면 무승부입니다. 라운드 승자는 1점을 얻고, 다음 라운드는 선공을 바꿉니다. 최종 점수가 높은 사람이 이깁니다.</li>
           <li><b>경우의 수</b> 6색 4핀 중복 허용이면 6⁴ = 1296가지 코드가 가능합니다. 추측 하나는 이 코드들을 피드백(가능한 것은 14가지)에 따라 무리로 나누고, 실제 피드백이 속한 무리만 후보로 남습니다.</li>
           <li><b>정보량</b> 후보가 N개에서 M개로 줄었다면 log₂(N/M) 비트의 정보를 얻은 셈입니다. 1296가지는 약 10.3비트이므로, 이 비트를 빠르게 모으는 추측이 좋은 추측입니다.</li>
           <li><b>미니맥스 전략</b> 1977년 도널드 커누스는 “어떤 피드백이 나와도 남는 후보 수의 최댓값이 가장 작은 추측”을 고르는 방법으로 6색 4핀 코드를 <b>언제나 5번 이내</b>에 맞힐 수 있음을 보였습니다. 첫 추측은 빨강·빨강·노랑·노랑 같은 ‘AABB’ 꼴이 최악의 경우 256개만 남겨 가장 좋습니다. ‘컴퓨터가 추리’ 모드가 이 전략을 씁니다.</li>
@@ -168,8 +168,8 @@ export function mount(root, { backToCatalog, goHome } = {}) {
   let autoTimer = null;
   let screen = "setup";
 
-  const maker = () => (duel ? duel.index % 2 : null);
-  const breaker = () => (duel ? 1 - (duel.index % 2) : null);
+  const maker = () => (duel ? duel.secrets.findIndex(s => s === null) : null);
+  const breaker = () => (duel ? duel.turn : null);
 
   function showScreen(name, scroll = true) {
     screen = name;
@@ -215,10 +215,14 @@ export function mount(root, { backToCatalog, goHome } = {}) {
     }
   }
 
+  function newDuel() {
+    return { index: 0, total: settings.rounds, scores: [0, 0], log: [], secrets: [null, null], games: [], turn: 0, done: false };
+  }
+
   function startMatch() {
     settings = readSettings();
     universe = allCodes(settings.colors, settings.pegs, settings.dup);
-    duel = settings.mode === "duel" ? { index: 0, total: settings.rounds * 2, scores: [0, 0], log: [] } : null;
+    duel = settings.mode === "duel" ? newDuel() : null;
     nextGame(true);
   }
 
@@ -238,10 +242,10 @@ export function mount(root, { backToCatalog, goHome } = {}) {
       $("secret-text").textContent = "정한 코드는 컴퓨터에게 보이지 않습니다. 컴퓨터는 피드백만 보고 추리합니다. 어려워 보이는 코드를 골라 보세요!";
     } else {
       const m = settings.names[maker()];
-      const b = settings.names[breaker()];
-      $("secret-eyebrow").textContent = `${duel.index + 1} / ${duel.total}판 · 코드메이커 ${m}`;
+      const b = settings.names[1 - maker()];
+      $("secret-eyebrow").textContent = `${duel.index + 1} / ${duel.total}라운드 · 코드메이커 ${m}`;
       $("secret-title").textContent = `${m}님이 비밀 코드를 정합니다`;
-      $("secret-text").textContent = `${b}님은 화면을 보지 마세요! 코드를 다 넣었으면 ‘코드 가리기’로 확인 후 숨기세요.`;
+      $("secret-text").textContent = `${b}님은 화면을 보지 마세요! 두 사람 모두 코드를 숨긴 후 번갈아 추측합니다.`;
     }
     $("badge").textContent = badgeText();
     renderSecret();
@@ -271,7 +275,7 @@ export function mount(root, { backToCatalog, goHome } = {}) {
   // ---------- 게임 ----------
   function badgeText() {
     const base = `${MODE_LABEL[settings.mode]} · ${settings.colors}색 ${settings.pegs}핀`;
-    return duel ? `${base} · ${duel.index + 1}/${duel.total}판` : base;
+    return duel ? `${base} · ${duel.index + 1}/${duel.total}라운드` : base;
   }
 
   function beginGame(secret, scroll = false) {
@@ -306,7 +310,8 @@ export function mount(root, { backToCatalog, goHome } = {}) {
     const consistent = isConsistent(code, game.history);
     game.candidates = filterCandidates(game.candidates, code, fb);
     game.history.push({ code: code.slice(), fb, before, after: game.candidates.length, consistent });
-    if (fb.black === settings.pegs) finish(true);
+    if (duel) game.won = fb.black === settings.pegs;
+    else if (fb.black === settings.pegs) finish(true);
     else if (turns() >= settings.rows) finish(false);
   }
 
@@ -318,11 +323,23 @@ export function mount(root, { backToCatalog, goHome } = {}) {
     clock = null;
     clearInterval(autoTimer);
     autoTimer = null;
-    if (duel) {
-      const points = turns() + (won ? 0 : 1);
-      duel.scores[maker()] += points;
-      duel.log.push({ maker: maker(), breaker: breaker(), turns: turns(), won, points, secret: game.secret });
+  }
+
+  function advanceDuel() {
+    const first = duel.index % 2;
+    if (duel.turn !== first && (duel.games.some(g => g.won) || turns() >= settings.rows)) {
+      const [a, b] = duel.games.map(g => g.won);
+      const winner = a === b ? -1 : a ? 0 : 1;
+      if (winner !== -1) duel.scores[winner] += 1;
+      duel.done = true;
+      duel.log.push({ winner, turns: turns() });
+      for (const g of duel.games) { g.over = true; g.endedAt = Date.now(); }
+      clearInterval(clock);
+    } else {
+      duel.turn = 1 - duel.turn;
+      game = duel.games[duel.turn];
     }
+    $("badge").textContent = badgeText();
   }
 
   function stars() {
@@ -338,15 +355,15 @@ export function mount(root, { backToCatalog, goHome } = {}) {
     const items = [
       ["추측", `${turns()} / ${settings.rows}`],
       ["남은 기회", `${settings.rows - turns()}`],
-      ["남은 후보", settings.assist || game.over || settings.mode === "ai" ? game.candidates.length.toLocaleString() : "?"],
-      ["얻은 정보", settings.assist || game.over || settings.mode === "ai" ? `${bits(universe.length, game.candidates.length || 1).toFixed(1)} / ${Math.log2(universe.length).toFixed(1)}비트` : "?"],
+      ["남은 후보", !duel && settings.assist || game.over || settings.mode === "ai" ? game.candidates.length.toLocaleString() : "?"],
+      ["얻은 정보", !duel && settings.assist || game.over || settings.mode === "ai" ? `${bits(universe.length, game.candidates.length || 1).toFixed(1)} / ${Math.log2(universe.length).toFixed(1)}비트` : "?"],
       ["시간", formatTime(elapsed())]
     ];
     $("stats").innerHTML = items.filter(([label]) => practice(root) || !["남은 후보", "얻은 정보"].includes(label)).map(([label, value]) => `<div class="cb-stat"><span>${label}</span><strong>${value}</strong></div>`).join("");
   }
 
   function renderBoard() {
-    const showInfo = practice(root) && (settings.assist || settings.mode === "ai" || game.over);
+    const showInfo = !duel && practice(root) && (settings.assist || settings.mode === "ai" || game.over);
     const rows = [];
     const secretRow = game.over || (settings.mode === "ai")
       ? game.secret.map((c) => pegHtml(c)).join("")
@@ -396,6 +413,7 @@ export function mount(root, { backToCatalog, goHome } = {}) {
       $("hint").textContent = game.hints ? `힌트 (${game.hints})` : "힌트";
       $("hint").hidden = Boolean(duel);
     }
+    $("giveup").hidden = Boolean(duel);
     $("ai-auto").textContent = autoTimer ? "자동 진행 멈추기" : "끝까지 자동 진행";
   }
 
@@ -407,15 +425,9 @@ export function mount(root, { backToCatalog, goHome } = {}) {
     if (duel) {
       const last = duel.log.at(-1);
       const done = duel.log.length >= duel.total;
-      $("final-title").innerHTML = `${secretPegs} ${game.won ? "해독 성공" : "해독 실패"}`;
-      let text = `${settings.names[last.maker]}님(메이커) +${last.points}점 · ${game.won ? `${turns()}번 만에 맞힘` : `못 맞혀 ${turns()} + 1점`}`;
-      if (done) {
-        const [a, b] = duel.scores;
-        const winner = a === b ? "무승부!" : `${settings.names[a > b ? 0 : 1]}님 승리!`;
-        text += ` · 최종 ${settings.names[0]} ${a} : ${b} ${settings.names[1]} → ${winner}`;
-      }
-      $("final-text").textContent = text;
-      $("next").textContent = done ? "같은 설정으로 새 대결 →" : "역할 바꿔 다음 판 →";
+      $("final-title").textContent = last.winner === -1 ? "라운드 무승부" : `${settings.names[last.winner]}님 라운드 승리!`;
+      $("final-text").textContent = `${last.turns}번씩 추측 · ${settings.names[0]} ${duel.scores[0]} : ${duel.scores[1]} ${settings.names[1]}${done ? duel.scores[0] === duel.scores[1] ? " · 최종 무승부" : ` · ${settings.names[duel.scores[0] > duel.scores[1] ? 0 : 1]}님 최종 승리!` : ""}`;
+      $("next").textContent = done ? "같은 설정으로 새 대결 →" : "다음 라운드 →";
     } else if (settings.mode === "ai") {
       $("final-title").innerHTML = `${secretPegs} ${game.won ? "컴퓨터 해독 성공" : "컴퓨터 해독 실패"}`;
       $("final-text").textContent = game.won
@@ -437,7 +449,7 @@ export function mount(root, { backToCatalog, goHome } = {}) {
 
   function renderSide() {
     const side = $("side");
-    const showInfo = settings.assist || settings.mode === "ai" || game.over;
+    const showInfo = !duel && (settings.assist || settings.mode === "ai" || game.over);
     if (!showInfo) {
       $("side-title").textContent = "힌트 읽는 법";
       side.innerHTML = `<ul class="cb-tips"><li>검정 0·흰 0 → 그 추측의 색은 모두 코드에 없습니다.</li><li>검정+흰의 합 = 코드와 추측에 함께 들어 있는 색 핀 수.</li><li>한 번에 한 칸만 바꿔 보면 어느 자리가 맞는지 좁힐 수 있습니다.</li></ul>
@@ -467,11 +479,7 @@ export function mount(root, { backToCatalog, goHome } = {}) {
     const box = $("scoreboard");
     box.hidden = !duel;
     if (!duel) return;
-    const rows = duel.log.map((l, i) => `<tr><td>${i + 1}</td><td>${esc(settings.names[l.maker])}</td><td>${l.won ? `${l.turns}번` : "실패"}</td><td>+${l.points}</td></tr>`).join("");
-    box.innerHTML = `<h3>토너먼트 점수</h3>
-      <div class="cb-score-cards">${[0, 1].map((p) => `<div class="cb-score-card ${maker() === p && !game.over ? "is-maker" : ""}"><span>${esc(settings.names[p])}</span><strong>${duel.scores[p]}</strong></div>`).join("")}</div>
-      <p class="cb-muted">메이커는 브레이커의 추측 횟수만큼 점수를 얻습니다(못 맞히면 +1).</p>
-      ${rows ? `<table><thead><tr><th>판</th><th>메이커</th><th>해독</th><th>점수</th></tr></thead><tbody>${rows}</tbody></table>` : ""}`;
+    box.innerHTML = `<h3>대결 점수</h3><div class="cb-score-cards">${[0, 1].map(p => `<div class="cb-score-card"><span>${esc(settings.names[p])}</span><strong>${duel.scores[p]}</strong></div>`).join("")}</div><p class="cb-muted">각자 출제 후 번갈아 추측 · 라운드 승리 1점</p>${duel.games.map((g,p)=>`<h4>${esc(settings.names[p])}의 추리</h4>${g.history.map((h,i)=>`<p>${i+1}. <span class="cb-pegs">${h.code.map(c=>pegHtml(c,{size:"is-small"})).join("")}</span> 검정 ${h.fb.black} · 흰 ${h.fb.white}</p>`).join("")}${duel.done?`<p>정답 <span class="cb-pegs">${g.secret.map(c=>pegHtml(c,{size:"is-small"})).join("")}</span></p>`:""}`).join("")}`;
   }
 
   function update() {
@@ -527,14 +535,16 @@ export function mount(root, { backToCatalog, goHome } = {}) {
   function submit() {
     if (!game || game.over || settings.mode === "ai") return;
     if (game.current.some((c) => c === null)) return;
+    if (!settings.dup && new Set(game.current).size < settings.pegs) { game.note = "같은 색을 두 번 쓸 수 없는 설정입니다."; update(); return; }
     const code = game.current.slice();
     const consistent = isConsistent(code, game.history);
     makeGuess(code);
     game.current = Array(settings.pegs).fill(null);
     game.cursor = 0;
     game.note = "";
+    if (duel) advanceDuel();
     update();
-    if (!game.over && settings.assist && !consistent) {
+    if (!duel && !game.over && settings.assist && !consistent) {
       $("status").innerHTML = `참고: 방금 추측은 앞선 힌트와 <b>모순</b>이라 정답일 수 없었어요. 그래도 정보는 얻었습니다(${statusText()})`;
     }
   }
@@ -606,7 +616,15 @@ export function mount(root, { backToCatalog, goHome } = {}) {
   });
   $("secret-ok").addEventListener("click", () => {
     if (secretDraft.some((c) => c === null)) return;
-    beginGame(secretDraft.slice(), true);
+    if (!settings.dup && new Set(secretDraft).size < settings.pegs) return;
+    if (!duel) { beginGame(secretDraft.slice(), true); return; }
+    duel.secrets[maker()] = secretDraft.slice();
+    if (duel.secrets.some(s => s === null)) { openSecret(true); return; }
+    duel.turn = duel.index % 2;
+    beginGame(duel.secrets[1 - duel.turn].slice(), true);
+    duel.games[duel.turn] = game;
+    duel.games[1 - duel.turn] = { ...game, secret: duel.secrets[duel.turn].slice(), history: [], current: Array(settings.pegs).fill(null) };
+    update();
   });
 
   $("palette").addEventListener("click", (e) => {
@@ -636,7 +654,7 @@ export function mount(root, { backToCatalog, goHome } = {}) {
     update();
   });
   $("giveup").addEventListener("click", () => {
-    if (!game || game.over) return;
+    if (!game || game.over || duel) return;
     game.note = "";
     finish(false);
     update();
@@ -654,8 +672,8 @@ export function mount(root, { backToCatalog, goHome } = {}) {
   });
   $("next").addEventListener("click", () => {
     if (duel) {
-      if (duel.log.length >= duel.total) duel = { index: 0, total: settings.rounds * 2, scores: [0, 0], log: [] };
-      else duel.index += 1;
+      if (duel.log.length >= duel.total) duel = newDuel();
+      else { duel.index += 1; duel.secrets = [null, null]; duel.games = []; duel.done = false; duel.turn = duel.index % 2; }
     }
     nextGame(false);
   });
