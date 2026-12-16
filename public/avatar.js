@@ -2,12 +2,12 @@ import {scholarPortrait,scholarProduct} from './scholar-art.js';
 
 // Preserve the original account item IDs/prices when changing their artwork and theme.
 export const avatarItems=[
-  {id:'body-mint',gender:'male',slot:'body',name:'기하학자 레온',english:'LEON / GEOMETRY',price:0,series:'CORE',material:'은빛 수염 · 리넨 로브 · 두루마리',description:'긴 은빛 수염과 깊은 눈매의 고전 기하학자. 청록색 어깨띠를 두르고 도형의 질서를 탐구합니다.'},
-  {id:'body-peach',gender:'female',slot:'body',name:'해석학자 아다',english:'ADA / ANALYSIS',price:40,series:'CORE',material:'풍성한 곱슬머리 · 와인색 재킷 · 펼친 책',description:'풍성한 곱슬머리와 따뜻한 표정의 해석학자. 펼친 책 위에 손을 얹고 새로운 증명을 떠올립니다.'},
-  {id:'body-lilac',gender:'female',slot:'body',name:'천문학자 소연',english:'SOYEON / ASTRONOMY',price:40,series:'CORE',material:'높은 쪽머리 · 긴 땋은 머리 · 남색 학자복',description:'높이 올린 쪽머리와 길게 땋은 머리가 특징인 천문학자. 별 모양 브로치를 단 학자복을 입습니다.'},
-  {id:'body-sky',gender:'male',slot:'body',name:'발명가 테오',english:'THEO / INVENTION',price:40,series:'CORE',material:'헝클어진 구릿빛 머리 · 주근깨 · 가죽 앞치마',description:'주근깨와 헝클어진 머리의 호기심 많은 발명가. 셔츠 소매를 걷고 황동 단추가 달린 앞치마를 입습니다.'},
-  {id:'body-umber',gender:'male',slot:'body',name:'수론학자 바실',english:'BASIL / NUMBER THEORY',price:70,series:'CORE',material:'둥근 얼굴 · 풍성한 콧수염 · 벨벳 조끼',description:'둥근 체형과 풍성한 콧수염의 중년 수론학자. 회중시계와 녹색 벨벳 조끼를 아끼는 느긋한 사색가입니다.'},
-  {id:'body-ink',gender:'female',slot:'body',name:'논리학자 이네스',english:'INES / LOGIC',price:0,series:'CORE',material:'비대칭 단발 · 은빛 머리 한 가닥 · 니트 베스트',description:'짧은 비대칭 단발과 날카로운 눈매의 논리학자. 팔에 연구 노트를 안고 아이보리 셔츠 위에 보랏빛 베스트를 입습니다.'},
+  {id:'body-mint',gender:'male',slot:'body',name:'기하학자 레온',english:'LEON / GEOMETRY',price:0,series:'CORE',material:'은빛 수염 · 리넨 로브 · 두루마리',description:'두루마리를 쥐고 은빛 수염을 매만지는 사색가. 고개를 살짝 기울인 채 깊은 눈매로 다음 증명의 실마리를 찾습니다.'},
+  {id:'body-peach',gender:'female',slot:'body',name:'해석학자 아다',english:'ADA / ANALYSIS',price:40,series:'CORE',material:'풍성한 곱슬머리 · 와인색 재킷 · 펼친 책',description:'펼친 책을 들고 손바닥을 펴서 설명하는 다정한 해석학자. 따뜻한 미소와 열린 자세로 어려운 증명도 함께 풀어 갑니다.'},
+  {id:'body-lilac',gender:'female',slot:'body',name:'천문학자 소연',english:'SOYEON / ASTRONOMY',price:40,series:'CORE',material:'높은 쪽머리 · 긴 땋은 머리 · 남색 학자복',description:'하늘을 올려다보며 검지로 별의 위치를 짚는 천문학자. 호기심 어린 눈빛과 기울인 고개에 관측의 설렘이 담겨 있습니다.'},
+  {id:'body-sky',gender:'male',slot:'body',name:'발명가 테오',english:'THEO / INVENTION',price:40,series:'CORE',material:'헝클어진 구릿빛 머리 · 주근깨 · 가죽 앞치마',description:'작은 황동 톱니바퀴를 들어 살펴보는 활기찬 발명가. 한쪽 눈썹을 치켜올리고 장난스러운 미소로 새 발명을 구상합니다.'},
+  {id:'body-umber',gender:'male',slot:'body',name:'수론학자 바실',english:'BASIL / NUMBER THEORY',price:70,series:'CORE',material:'둥근 얼굴 · 풍성한 콧수염 · 벨벳 조끼',description:'책을 끼고 한 손을 허리에 편하게 얹은 수론학자. 눈을 접어 환하게 웃는 느긋한 성격으로 연구실 분위기를 풀어 줍니다.'},
+  {id:'body-ink',gender:'female',slot:'body',name:'논리학자 이네스',english:'INES / LOGIC',price:0,series:'CORE',material:'비대칭 단발 · 은빛 머리 한 가닥 · 니트 베스트',description:'연구 노트를 안고 팔짱을 낀 자신감 있는 논리학자. 한쪽 눈썹과 입꼬리를 올린 채 곁눈질로 논증의 빈틈을 살핍니다.'},
   {id:'hat-none',slot:'hat',name:'본래의 머리',english:'NATURAL HAIR',price:0,series:'CORE',material:'캐릭터 고유 헤어스타일',description:'가발과 모자를 벗고 캐릭터 본래의 머리 모양을 드러냅니다.'},
   {id:'hat-cap',slot:'hat',name:'고전 학자 가발',english:'SCHOLAR’S PERUKE',price:60,series:'TECH',material:'아이보리 컬 · 리본 · 가르마',description:'양옆으로 층층이 말아 내린 아이보리 컬과 정갈한 가르마. 고전 수학자의 초상화에서 영감을 얻었습니다.'},
   {id:'hat-party',slot:'hat',name:'왕립학회 가발',english:'ROYAL SOCIETY WIG',price:80,series:'TECH',material:'은회색 웨이브 · 긴 컬 · 새틴 리본',description:'어깨까지 내려오는 풍성한 은회색 웨이브. 촘촘한 컬과 짙은 리본으로 학회의 격식을 더합니다.'},

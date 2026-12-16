@@ -1,4 +1,4 @@
-import {portraitEars,facialFeatures,portraitHands} from './scholar-anatomy.js';
+import {portraitEars,facialFeatures,portraitHands,portraitStances} from './scholar-anatomy.js';
 import {materialDefinitions,faceVolume,garmentVolume,hairDetail,beardDetail,finishAccessory} from './scholar-finishes.js';
 // Six individual portrait drawings share accessory anchors, not a recolored body.
 const people={
@@ -62,7 +62,7 @@ function portraitParts(key,id,p,wig){
     head=skin('M120 103c1-22 15-35 38-35 23 1 38 14 39 36l-1 31c0 14-5 27-13 37-7 8-15 13-24 14-8-2-16-7-22-14-10-12-15-25-16-39Z',id);
     hair=wig?'':`<path d="M118 115q-16-54 39-57 47-4 44 54-17-16-27-33-13 24-47 28l-4 22Z" fill="url(#${id}-hair)"/>${line('M131 94q24-8 38-27m7 7q5 18 17 25','#8b8581','.4','1.2')}`;
   }else if(key==='body-sky'){
-    body=`<path d="M119 201q-46 7-63 34l-20 85h250l-23-84q-16-29-63-35Z" fill="url(#${id}-paper)" stroke="#98886e"/>${skin('M139 178h45v40l-23 13-24-16Z',id)}<path d="m130 203 30 17-18 23-20-33m67-7-28 17 18 23 21-33" fill="#e9d9b7" stroke="#b09c7d"/>${coat('M112 215h20v26h60v-27h19l16 106H94Z')}<path d="M121 217v48m81-48v48" stroke="#4d3426" stroke-width="10"/>${dot(121,258,4,'#d3b67c')}${dot(202,258,4,'#d3b67c')}<path d="M126 282h69v38h-69z" fill="#77553f" stroke="#c39b6b"/>${line('M131 287h59m-55 7v20m48-20v20','#e6c799','.5','.9')}<path d="m61 253 29 7-10 27-34-6m187-25 30-7 12 34-34 4" fill="#d4c19b" stroke="#a18c6d"/>`;
+    body=`<path d="M119 201q-46 7-63 34l-20 85h250l-23-84q-16-29-63-35Z" fill="url(#${id}-paper)" stroke="#98886e"/>${skin('M139 178h45v40l-23 13-24-16Z',id)}<path d="m130 203 30 17-18 23-20-33m67-7-28 17 18 23 21-33" fill="#e9d9b7" stroke="#b09c7d"/>${coat('M112 215h20v26h60v-27h19l16 106H94Z')}<path d="M121 217v48m81-48v48" stroke="#4d3426" stroke-width="10"/>${dot(121,258,4,'#d3b67c')}${dot(202,258,4,'#d3b67c')}<path d="M126 282h69v38h-69z" fill="#77553f" stroke="#c39b6b"/>${line('M131 287h59m-55 7v20m48-20v20','#e6c799','.5','.9')}<path d="m61 253 29 7-10 27-34-6" fill="#d4c19b" stroke="#a18c6d"/>`;
     head=skin('M119 101c2-21 18-33 40-33 24 0 39 13 40 35l-1 33c-1 14-6 28-15 38-6 7-14 12-23 13-9-1-18-7-24-14-10-12-15-25-16-39Z',id);
     hair=wig?'':`<path d="m114 117-7-34 14-16-5-18 27 9 12-20 15 16 27-10-2 20 23 9-14 23-9 23-8-27-16 7-8-15-16 13-15-3-11 24Z" fill="url(#${id}-hair)" stroke="#6e3f2c"/>${line('m124 78 17-12m10 4 8-17m7 22 19-15m-45 28 15-8','#e1a56e','.5','2')}`;
   }else if(key==='body-umber'){
@@ -121,8 +121,8 @@ function object(key,slot,id){
   return raw?finishAccessory(key,slot,id,raw):'';
 }
 function portrait(look,id,p){
-  const wig=['hat-cap','hat-party'].includes(look.hat),parts=portraitParts(look.body,id,p,wig);
-  return `<g filter="url(#${id}-figure-shadow)">${parts.body}${garmentVolume(look.body,id,p)}${portraitHands(look.body,id,p)}${parts.back}${portraitEars(look.body,id,p)}<g filter="url(#${id}-head-shadow)">${parts.head}</g>${faceVolume(parts.head,id,p,look.body)}${parts.hair}${hairDetail(look.body,id,wig)}${parts.features}${beardDetail(look.body,id)}${object(look.hat,'hat',id)}${object(look.face,'face',id)}</g>
+  const wig=['hat-cap','hat-party'].includes(look.hat),parts=portraitParts(look.body,id,p,wig),stance=portraitStances[look.body];
+  return `<g transform="${stance.figure}" filter="url(#${id}-figure-shadow)">${parts.body}${garmentVolume(look.body,id,p)}<g transform="${stance.head}">${parts.back}${portraitEars(look.body,id,p)}<g filter="url(#${id}-head-shadow)">${parts.head}</g>${faceVolume(parts.head,id,p,look.body)}${parts.hair}${hairDetail(look.body,id,wig)}${parts.features}${beardDetail(look.body,id)}${object(look.hat,'hat',id)}${object(look.face,'face',id)}</g>${portraitHands(look.body,id,p)}</g>
     ${look.tool!=='tool-none'?`<g transform="translate(-20 160) scale(.49)">${object(look.tool,'tool',id)}</g>`:''}
     ${look.pen!=='pen-none'?`<g transform="translate(202 139) scale(.48)">${object(look.pen,'pen',id)}</g>`:''}
     ${look.invention!=='invention-none'?`<g transform="translate(78 190) scale(.53)">${object(look.invention,'invention',id)}</g>`:''}`;
