@@ -20,6 +20,18 @@ export async function mountShop({root,user,api,auth,toast,onProfile}) {
   root.innerHTML='<p class="muted" role="status">컬렉션을 불러오는 중…</p>';
   let profile,slot='body',ownedOnly=false,selected=null,look,busy=false;
 
+  function inspectArtwork(item,returnTarget) {
+    const modal=document.createElement('dialog'),fitted={...look,[item.slot]:item.id};
+    modal.className='art-detail-dialog';modal.setAttribute('aria-labelledby','art-detail-title');
+    modal.innerHTML=`<button class="modal-close" data-art-close aria-label="확대 보기 닫기">×</button><p class="eyebrow">THE MATHEMATICAL CABINET / DETAIL STUDY</p><h2 id="art-detail-title">${esc(item.name)}</h2><p class="art-detail-description">${esc(item.description)}</p><div class="art-detail-grid"><figure><div class="detail-art">${avatarItemMarkup(item,fitted)}</div><figcaption>단품 디테일 <span>${esc(item.english)}</span></figcaption></figure><figure><div class="detail-art">${avatarMarkup(fitted)}</div><figcaption>착용 미리보기 <span>나의 캐릭터와 함께</span></figcaption></figure></div><p class="art-detail-material">${esc(item.material)}</p>`;
+    document.body.append(modal);
+    const close=()=>modal.close();
+    modal.querySelector('[data-art-close]').onclick=close;
+    window.addEventListener('hashchange',close,{once:true});
+    modal.addEventListener('close',()=>{window.removeEventListener('hashchange',close);modal.remove();if(root.isConnected)root.querySelector(returnTarget)?.focus({preventScroll:true});},{once:true});
+    modal.showModal();
+  }
+
   function actionButton(item,extraClass='') {
     const owned=profile.owned.includes(item.id),wearing=profile.equipped[item.slot]===item.id,afford=profile.coins>=item.price;
     const label=wearing?'장착 중':owned?'장착하기':afford?'구매하기':'코인 부족';
@@ -40,7 +52,7 @@ export async function mountShop({root,user,api,auth,toast,onProfile}) {
       <div class="shop-layout">
         <aside class="avatar-studio" aria-label="아바타 피팅 스튜디오">
           <div class="studio-topline"><span>SCHOLAR / PORTRAIT</span><span class="studio-state ${fitting?'fitting':''}">${fitting?'미리 보기':'현재 장착'}</span></div>
-          <div class="studio-stage">${avatarMarkup(look,'avatar-large')}<span class="studio-axis axis-x" aria-hidden="true">X — 01</span><span class="studio-axis axis-y" aria-hidden="true">A STUDY OF CHARACTER</span></div>
+          <div class="studio-stage">${avatarMarkup(look,'avatar-large')}<button class="studio-zoom" data-inspect-current aria-label="현재 아바타 확대 보기">확대 ↗</button><span class="studio-axis axis-x" aria-hidden="true">X — 01</span><span class="studio-axis axis-y" aria-hidden="true">A STUDY OF CHARACTER</span></div>
           <div class="studio-identity"><div><h2>${esc(user.nickname)}</h2><p>${esc(avatarItems.find(i=>i.id===look.body).english)}</p></div><span class="studio-monogram" aria-hidden="true">P<span>R</span></span></div>
           <div class="studio-loadout" aria-label="미리 보는 꾸미기">${Object.entries(look).map(([key,id])=>{const item=avatarItems.find(i=>i.id===id);return `<button data-loadout="${key}" class="${slot===key?'selected':''} ${profile.equipped[key]!==id?'modified':''}" aria-label="${avatarSlots[key]}: ${esc(item.name)} 살펴보기">${icon(key)}<span>${esc(item.name)}</span>${profile.equipped[key]!==id?'<i aria-hidden="true"></i>':''}</button>`;}).join('')}</div>
           <div class="studio-detail"><span class="item-kicker">${detail.english}</span><h3>${detail.name}</h3><p>${detail.description}</p><div class="studio-material"><span>DETAILS / STORY</span><b>${detail.material}</b></div></div>
@@ -58,7 +70,7 @@ export async function mountShop({root,user,api,auth,toast,onProfile}) {
                 ${avatarItemMarkup(item,look)}
                 <span class="item-preview-caption">${previewed?'ON PORTRAIT':'TRY ON SCHOLAR'} <span aria-hidden="true">↗</span></span>
               </button>
-              <div class="item-information"><p class="item-kicker">${item.english}</p><h3>${item.name}</h3><p class="item-material">${item.material}</p><div class="item-purchase"><span class="item-price">${owned?`<span class="owned-label">${wearing?'현재 장착':'보유 아이템'}</span>`:`<i aria-hidden="true">◉</i> ${item.price} <small>C</small>`}</span>${actionButton(item)}</div></div>
+              <div class="item-information"><div class="item-title-row"><p class="item-kicker">${item.english}</p><button class="item-inspect" data-inspect="${item.id}" aria-label="${item.name} 확대 보기">확대 ↗</button></div><h3>${item.name}</h3><p class="item-material">${item.material}</p><div class="item-purchase"><span class="item-price">${owned?`<span class="owned-label">${wearing?'현재 장착':'보유 아이템'}</span>`:`<i aria-hidden="true">◉</i> ${item.price} <small>C</small>`}</span>${actionButton(item)}</div></div>
             </article>`;
           }).join('')||'<div class="empty-state"><h3>아직 수집한 소장품이 없습니다.</h3><p>컬렉션에서 마음에 드는 아이템을 찾아보세요.</p></div>'}</div>
           <details class="reward-guide"><summary><span>코인 획득 안내</span><span aria-hidden="true">＋</span></summary><div><p>온라인 대결 승리 <b>+30 C</b></p><p>컴퓨터 보통 승리 <b>+20 C</b></p><p>컴퓨터 어려움 승리 <b>+30 C</b></p><small>배신자의 작전은 승리 팀 전원이 30코인을 받습니다. 연습·쉬움·개인 기록·무승부·패배·취소는 보상에서 제외됩니다.</small></div></details>
@@ -69,6 +81,8 @@ export async function mountShop({root,user,api,auth,toast,onProfile}) {
     root.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{slot=b.dataset.slot;draw(`[data-slot="${slot}"]`);});
     root.querySelectorAll('[data-loadout]').forEach(b=>b.onclick=()=>{slot=b.dataset.loadout;selected=avatarItems.find(i=>i.id===look[slot]);draw(`[data-loadout="${slot}"]`);});
     root.querySelectorAll('[data-preview]').forEach(b=>b.onclick=()=>{selected=avatarItems.find(i=>i.id===b.dataset.preview);look={...look,[selected.slot]:selected.id};draw(`[data-preview="${selected.id}"]`);});
+    root.querySelectorAll('[data-inspect]').forEach(b=>b.onclick=()=>inspectArtwork(avatarItems.find(i=>i.id===b.dataset.inspect),`[data-inspect="${b.dataset.inspect}"]`));
+    root.querySelector('[data-inspect-current]').onclick=()=>inspectArtwork(detail,'[data-inspect-current]');
     root.querySelector('#reset-preview')?.addEventListener('click',()=>{look={...profile.equipped};selected=null;draw(`[data-slot="${slot}"]`);});
     root.querySelectorAll('[data-action]').forEach(b=>b.onclick=async()=>{
       if(busy)return;

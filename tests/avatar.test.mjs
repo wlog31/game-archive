@@ -7,7 +7,9 @@ test('every character and accessory keep SVG paint references local and unique a
   combinations.push({...defaultAvatar,body:'body-ink',hat:'hat-party',face:'face-monocle',tool:'tool-sextant',pen:'pen-quill',invention:'invention-orrery'});
   const ids=new Set();
   const inspect=markup=>{
-    const local=new Set([...markup.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]));
+    const declarations=[...markup.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
+    const local=new Set(declarations);
+    assert.equal(local.size,declarations.length,'duplicate fragment IDs within one artwork');
     assert.ok(local.size);
     for(const id of local){assert.ok(!ids.has(id),`duplicate paint ID ${id}`);ids.add(id);}
     for(const [,id] of markup.matchAll(/url\(#([^)]+)\)/g))assert.ok(local.has(id),`unresolved paint ${id}`);
