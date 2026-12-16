@@ -1,11 +1,12 @@
 import {art} from './art.js';
+import {traitorBoard,bindTraitor} from './traitor.js';
 import {FAMILIES,UNITS,makeFn,sampleCurve} from './games/items/graph-territory/engine.js';
 import {COLORS} from './games/items/code-breaker/engine.js';
 import {FLEET} from './games/items/battleship/engine.js';
 import {LEVELS,formatPoly} from './games/items/function-blackbox/engine.js';
 import {RANGES,RECOMMENDED_ROWS,AXES,fbLabel,formatPoint} from './games/items/coord-baseball/engine.js';
 const icons=['✦','◈','♟','⚡'];
-const ids=['black-white','ultimate-ttt','dots-boxes','cant-stop','hidden-square','battleship','graph-territory','code-breaker','function-blackbox','coord-baseball'];
+const ids=['traitor','black-white','ultimate-ttt','dots-boxes','cant-stop','hidden-square','battleship','graph-territory','code-breaker','function-blackbox','coord-baseball'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rulesCache=new Map();
 const disabled=condition=>condition?'disabled':'';
@@ -29,21 +30,27 @@ export function mountOnline({root,api,user,catalog,toast,auth,gameId,code}) {
  function stop(){disposed=true;clearTimeout(timer);clearInterval(tick);}
  function gate(){root.innerHTML='<div class="empty-state"><h2>온라인 대전에 로그인해 주세요</h2><p>각 기기에서 관리자 승인을 받은 자기 계정으로 접속합니다.</p><button class="btn lime" id="online-login">로그인</button></div>';root.querySelector('#online-login').onclick=auth;}
  function showError(error){root.innerHTML=`<div class="empty-state"><h2>온라인 방에 연결할 수 없어요</h2><p>${esc(error.message)}</p><a class="btn lime" href="#online">방 만들기·입장으로</a></div>`;}
+ async function enterRoom(target){
+  for(let attempt=0;attempt<6;attempt++)try{return await api(`rooms/${target}`,{type:'join'});}catch(e){
+   if(e.status!==409||e.message!=='방 상태가 바뀌었습니다. 다시 시도해 주세요.'||attempt===5)throw e;
+  }
+ }
  async function gateway(){
-  root.innerHTML=`<section class="page-heading"><p class="eyebrow">PLAY TOGETHER, ANYWHERE</p><h1>각자의 화면에서,<br>함께하는 한 판.</h1><p class="muted">방 코드를 나누고 둘 다 준비하면 게임이 시작됩니다.</p></section><div class="online-entry"><section class="online-panel"><span class="online-section-label">CREATE A ROOM</span><h2>친구를 초대해 볼까요?</h2><form id="create-room"><label>플레이할 게임<select name="game">${ids.map(id=>`<option value="${id}" ${id===gameId?'selected':''}>${game(id)?.title}</option>`).join('')}</select></label><div id="entry-art">${art(gameId||ids[0])}</div><button class="btn lime" type="submit">방 만들기</button><p class="form-error" role="alert"></p></form></section><section class="online-panel"><span class="online-section-label">JOIN A ROOM</span><h2>초대받은 방으로 입장</h2><p class="muted">친구가 알려 준 6자리 코드를 입력하세요.<br>상대방의 비밀번호는 필요하지 않습니다.</p><form id="join-room"><label>방 코드<input name="code" autocomplete="off" minlength="6" maxlength="6" pattern="[A-Za-z2-9]{6}" placeholder="예: AB3DEF" required class="room-code-input"></label><button class="btn" type="submit">방 입장하기</button><p class="form-error" role="alert"></p></form><div class="online-tip"><span>◈</span><p>새로고침해도 같은 계정으로 방에 돌아올 수 있어요. 진행 중인 경기에서 나가기를 선택하면 기권 처리됩니다.</p></div></section></div><section class="record-panel online-recent"><h2>내가 참여한 방</h2><div id="my-rooms" class="muted">방 목록을 불러오는 중…</div></section>`;
+  root.innerHTML=`<section class="page-heading"><p class="eyebrow">PLAY TOGETHER, ANYWHERE</p><h1>각자의 화면에서,<br>함께하는 한 판.</h1><p class="muted">방 코드를 나누고 모두 준비하면 게임이 시작됩니다. 배신자의 작전은 5~6명이 참여합니다.</p></section><div class="online-entry"><section class="online-panel"><span class="online-section-label">CREATE A ROOM</span><h2>친구를 초대해 볼까요?</h2><form id="create-room"><label>플레이할 게임<select name="game">${ids.map(id=>`<option value="${id}" ${id===gameId?'selected':''}>${game(id)?.title}</option>`).join('')}</select></label><div id="entry-art">${art(gameId||ids[0])}</div><button class="btn lime" type="submit">방 만들기</button><p class="form-error" role="alert"></p></form></section><section class="online-panel"><span class="online-section-label">JOIN A ROOM</span><h2>초대받은 방으로 입장</h2><p class="muted">친구가 알려 준 6자리 코드를 입력하세요.<br>상대방의 비밀번호는 필요하지 않습니다.</p><form id="join-room"><label>방 코드<input name="code" autocomplete="off" minlength="6" maxlength="6" pattern="[A-Za-z2-9]{6}" placeholder="예: AB3DEF" required class="room-code-input"></label><button class="btn" type="submit">방 입장하기</button><p class="form-error" role="alert"></p></form><div class="online-tip"><span>◈</span><p>새로고침해도 같은 계정으로 방에 돌아올 수 있어요. 진행 중 방 나가기는 일대일 대전에서는 기권, 배신자의 작전에서는 경기 취소로 처리됩니다.</p></div></section></div><section class="record-panel online-recent"><h2>내가 참여한 방</h2><div id="my-rooms" class="muted">방 목록을 불러오는 중…</div></section>`;
   root.querySelector('#create-room select').onchange=e=>root.querySelector('#entry-art').innerHTML=art(e.target.value);
-  for(const [id,join] of [['create-room',false],['join-room',true]])root.querySelector('#'+id).onsubmit=async e=>{e.preventDefault();const form=e.target,b=form.querySelector('button');b.disabled=true;try{const fields=Object.fromEntries(new FormData(form));const data=await api(join?`rooms/${fields.code.toUpperCase()}`:'rooms',join?{type:'join'}:{game:fields.game});if(!disposed)location.hash=`room/${data.room.code}`;}catch(err){form.querySelector('.form-error').textContent=err.message;}finally{b.disabled=false;}};
+  for(const [id,join] of [['create-room',false],['join-room',true]])root.querySelector('#'+id).onsubmit=async e=>{e.preventDefault();const form=e.target,b=form.querySelector('button');b.disabled=true;try{const fields=Object.fromEntries(new FormData(form));const data=join?await enterRoom(fields.code.toUpperCase()):await api('rooms',{game:fields.game});if(!disposed)location.hash=`room/${data.room.code}`;}catch(err){form.querySelector('.form-error').textContent=err.message;}finally{b.disabled=false;}};
   try{const data=await api('rooms');if(disposed)return;root.querySelector('#my-rooms').innerHTML=data.rooms.length?data.rooms.map(r=>`<a href="#room/${r.code}" class="my-room"><span class="my-room-code">${r.code}</span><div><b>${game(r.game)?.title}</b><p>${r.names.filter(Boolean).map(esc).join(' · ')}</p></div><span>${{waiting:'준비실',playing:'대전 중',finished:'종료'}[r.status]}</span></a>`).join(''):'아직 참여한 방이 없습니다. 첫 대결을 만들어 보세요.';}catch(e){if(!disposed)root.querySelector('#my-rooms').textContent=e.message;}
  }
  function capture(){root.querySelectorAll('[data-draft]').forEach(e=>draft[e.dataset.draft]=e.value);}
  function restore(){root.querySelectorAll('[data-draft]').forEach(e=>{if(draft[e.dataset.draft]!==undefined)e.value=draft[e.dataset.draft];});}
- async function read(force=false){const result=await api(`rooms/${code}${!force&&room?`?version=${room.version}`:''}`);if(disposed)return;if(result.room&&(!room||result.room.version>=room.version)){const previous=room;room=result.room;if(previous?.gameState?.index!==room.gameState?.index){pins=[];pinCursor=0;}draw();}lastSync=Date.now();errorCount=0;updateConnection();}
+ async function read(force=false){const result=await api(`rooms/${code}${!force&&room?`?version=${room.version}`:''}`);if(disposed)return;if(result.room&&(!room||result.room.version>=room.version)){const previous=room;room=result.room;if(room.game==='traitor'&&!room.gameState){draft.traitorRole=false;delete draft.traitorKey;delete draft.traitorTeam;}if(previous?.gameState?.index!==room.gameState?.index){pins=[];pinCursor=0;}draw();}lastSync=Date.now();errorCount=0;updateConnection();}
  function schedule(delay){clearTimeout(timer);if(!disposed&&!terminalError)timer=setTimeout(poll,delay ?? (document.hidden?15000:room?.status==='waiting'?5000:room?.status==='finished'?10000:3000));}
  async function poll(){if(busy){schedule(1000);return;}try{await read();}catch(e){errorCount++;updateConnection(e.message);if([401,403,404,410].includes(e.status)){terminalError=true;showError(e);return;}}schedule(errorCount?Math.min(30000,3000*2**errorCount):undefined);}
- async function send(type,data={},retry=true){
+ async function send(type,data={},retry=true,attempt=0){
   if(busy||!room||disposed)return;busy=true;capture();root.querySelectorAll('[data-request]').forEach(b=>b.disabled=true);
+  const phase=room.gameState?.phase;
   try{const response=await api(`rooms/${code}`,{type,version:room.version,...data});if(disposed)return;if(response.left){location.hash='online';return;}if(response.room.version>=room.version)room=response.room;draw(true);lastSync=Date.now();errorCount=0;}
-  catch(e){if(e.status===409){try{await read(true);}catch{}if(retry&&(type==='leave'||type==='ready'&&room?.status==='waiting')){busy=false;return send(type,data,false);}}if(!disposed)toast(e.message);}
+  catch(e){if(e.status===409){try{await read(true);}catch{}if(room?.game==='traitor'&&attempt<5&&(type==='ready'&&room.status==='waiting'||type==='move'&&phase===room.gameState?.phase&&['vote','mission'].includes(phase))){busy=false;return await send(type,data,false,attempt+1);}if(retry&&(type==='leave'||type==='ready'&&room?.status==='waiting')){busy=false;return await send(type,data,false);}}if(!disposed)toast(e.message);}
   finally{busy=false;if(!disposed){draw(true);schedule();}}
  }
  const move=action=>send('move',{action});
@@ -63,6 +70,15 @@ export function mountOnline({root,api,user,catalog,toast,auth,gameId,code}) {
   if(!room||disposed || (!force&&rendered===room.version))return;capture();rendered=room.version;
   const isWaiting=room.status==='waiting';
   if(room.status==='closed'){root.innerHTML=header()+'<div class="empty-state"><h2>방장이 방을 닫았습니다.</h2><a class="btn lime" href="#online">새로운 대전 찾기</a></div>';clearTimeout(timer);terminalError=true;return;}
+  if(room.game==='traitor') {
+   root.innerHTML=header()+traitorBoard(room,draft)+sharedFooter();
+   bindTraitor(root,room,draft,{send,redraw:()=>draw(true)});bindShared();updateConnection();
+   root.querySelector('#leave-room').textContent='방 나가기';
+   root.querySelector('#leave-confirm p').textContent=room.status==='playing'?'진행 중 나가면 모두의 경기가 취소됩니다. 탭을 닫았다가 돌아오는 것은 괜찮습니다.':'방장이 나가면 방이 닫힙니다. 참가자가 나가면 준비 상태가 초기화됩니다.';
+   root.querySelector('#confirm-leave').textContent=room.status==='playing'?'경기 취소하고 나가기':'나가기';
+   if(busy)root.querySelectorAll('[data-request]').forEach(b=>b.disabled=true);
+   return;
+  }
   if(isWaiting){
    root.innerHTML=header()+`<p class="mode-notice">서로 다른 기기에서 자기 계정으로 접속합니다. 두 플레이어가 모두 준비하면 자동으로 시작됩니다.</p><section class="seats online-seats">${[0,1].map((i)=>`${i===1?'<div class="versus">VS</div>':''}<article class="player-seat ${room.ready[i]?'ready':''}"><div class="seat-label">${i===0?'HOST · PLAYER 01':'CHALLENGER · PLAYER 02'}${room.seat===i?' · 나':''}</div><div class="seat-identity"><span class="seat-avatar ${i===1?'pink':''}">${icons[room.avatars[i]]}</span><div><h3>${esc(room.names[i]||'상대 입장 대기 중')}</h3><small>${i===0?'방장':room.names[i]?'방 코드로 입장한 플레이어':'초대 링크 또는 방 코드를 공유해 주세요'}</small></div></div>${room.seat===i?`<div class="avatar-options" aria-label="내 캐릭터 선택">${icons.map((v,n)=>`<button data-avatar="${n}" data-request aria-label="캐릭터 ${n+1}" aria-pressed="${room.avatars[i]===n}" class="${room.avatars[i]===n?'chosen':''}">${v}</button>`).join('')}</div><button id="online-ready" data-request class="btn ready-button ${room.ready[i]?'is-ready':''}">${room.ready[i]?'✓ 준비 완료 · 취소하기':'준비하기'}</button>`:`<div class="bot-ready">${room.names[i]?(room.ready[i]?'✓ 준비 완료':'설정 확인 중'):'입장을 기다리는 중'}</div>`}</article>`).join('')}</section><div class="setup-heading"><h2>함께 플레이할 설정</h2><span>${room.seat===0?'설정을 바꾸면 두 사람의 준비가 해제됩니다':'방장이 설정을 정합니다'}</span></div><section class="online-panel online-options">${settings(room.game,room.options)}</section><details class="room-rules"><summary>시작 전에 게임 설명 읽기 <span>HOW TO PLAY</span></summary><div id="online-rules"></div></details><div class="online-ready-note">${!room.hasGuest?'상대방이 입장하면 함께 준비할 수 있어요.':room.ready.every(Boolean)?'경기를 시작하고 있습니다.':'각자 준비하기를 눌러 주세요. 상대의 준비 버튼은 누를 수 없습니다.'}</div>`+sharedFooter();
    root.querySelectorAll('[data-option]').forEach(el=>{el.disabled=room.seat!==0;el.onchange=()=>{const o={...room.options};root.querySelectorAll('[data-option]').forEach(e=>{let value=e.value;if(['true','false'].includes(value))value=value==='true';else if(!['unit','board','level','range'].includes(e.dataset.option)&&!['random','auto'].includes(value))value=Number(value);o[e.dataset.option]=value;});send('settings',{options:o});};});
@@ -94,11 +110,13 @@ export function mountOnline({root,api,user,catalog,toast,auth,gameId,code}) {
  }
  if(!user)gate();else if(!code)gateway();else {
   code=code.toUpperCase();root.innerHTML='<div class="empty-state"><h2>온라인 방에 연결하는 중…</h2></div>';
-  (async()=>{try{try{await read(true);}catch(e){if(e.status!==403)throw e;const result=await api(`rooms/${code}`,{type:'join'});if(disposed)return;room=result.room;draw();}schedule();}catch(e){if(!disposed)showError(e);}})();
+  (async()=>{try{try{await read(true);}catch(e){if(e.status!==403)throw e;const result=await enterRoom(code);if(disposed)return;room=result.room;draw();}schedule();}catch(e){if(!disposed)showError(e);}})();
  }
  document.addEventListener('visibilitychange',onVisibility);
- function onVisibility(){if(!document.hidden&&!disposed&&room&&!busy){clearTimeout(timer);poll();}}
- return {dispose(){stop();document.removeEventListener('visibilitychange',onVisibility);},isPlaying:()=>room?.status==='playing'};
+ window.addEventListener('blur',hideRole);
+ function hideRole(){if(room?.game==='traitor'){draft.traitorRole=false;draw(true);}}
+ function onVisibility(){if(document.hidden&&room?.game==='traitor'){draft.traitorRole=false;draw(true);}if(!document.hidden&&!disposed&&room&&!busy){clearTimeout(timer);poll();}}
+ return {dispose(){stop();document.removeEventListener('visibilitychange',onVisibility);window.removeEventListener('blur',hideRole);},isPlaying:()=>room?.status==='playing'};
 }
 
 const actionButton=(label,action,off=false,extra='')=>`<button class="btn ${extra}" data-request data-move='${esc(JSON.stringify(action))}' ${disabled(off)}>${label}</button>`;

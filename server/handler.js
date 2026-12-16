@@ -3,6 +3,7 @@ import { store } from './store.js';
 import { digest, token, hashPassword, verifyPassword, validateCredentials, publicUser, rateKey } from './security.js';
 import { statistics } from './stats.js';
 import { handleRooms, handleBroadcast } from './rooms.js';
+import {joinedTraitorRooms} from './traitor-rooms.js';
 const games = new Set(['black-white','ultimate-ttt','dots-boxes','cant-stop','graph-territory','hidden-square','lights-out','function-blackbox','code-breaker','coord-baseball','battleship','money-bug','potion-lab','equation-balance']);
 const aiGames = new Set(['black-white','ultimate-ttt','dots-boxes','cant-stop','graph-territory','hidden-square','battleship']);
 const fail = (status, message) => { throw Object.assign(new Error(message), { status }); };
@@ -109,7 +110,7 @@ export async function handler(req, res) {
       if(input.role!==undefined && !['player','broadcast'].includes(input.role))fail(400,'플레이어 또는 중계 전용 역할을 선택해 주세요.');
       const target=await store.get('users',{id:input.id});
       if (!target || target.role==='admin') fail(400,'관리자 계정은 변경할 수 없습니다.');
-      if(input.role && input.role!==target.role){const groups=await Promise.all([store.list('rooms',{host_id:target.id}),store.list('rooms',{guest_id:target.id})]);if(groups.flat().some(r=>['waiting','playing'].includes(r.status)&&Date.parse(r.expires_at)>Date.now()))fail(409,'참여 중인 방에서 나간 뒤 역할을 변경해 주세요.');}
+      if(input.role && input.role!==target.role){const groups=await Promise.all([store.list('rooms',{host_id:target.id}),store.list('rooms',{guest_id:target.id}),joinedTraitorRooms(target.id)]);if(groups.flat().some(r=>['waiting','playing'].includes(r.status)&&Date.parse(r.expires_at)>Date.now()))fail(409,'참여 중인 방에서 나간 뒤 역할을 변경해 주세요.');}
       await store.update('users',{id:target.id},{...(input.status!==undefined?{status:input.status}:{}),...(input.role!==undefined?{role:input.role}:{})});
       return send({ok:true});
     }
