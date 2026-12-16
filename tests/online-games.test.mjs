@@ -54,15 +54,40 @@ test('battleship never sends unsunk enemy ships and persists shots across device
  assert.equal(state.data.turn,1);assert.equal(gameView('battleship',unpack(pack(state)),0,options).enemy.shots.find(([key])=>key===`${x},${y}`)[1],'hit');
  assert.equal(gameView('battleship',state,1,options).last,null);
 });
-test('code breaker secrets stay with the maker until a round ends, roles swap and scores finish',()=>{
- let {options,state}=setup('code-breaker');const secret=[0,1,2,3];
- state=moveGame('code-breaker',state,options,0,{type:'secret',code:secret});
- assert.equal(gameView('code-breaker',state,1,options).secret,null);
- assert.deepEqual(gameView('code-breaker',state,0,options).secret,secret);
- state=moveGame('code-breaker',state,options,1,{type:'guess',code:secret});assert.equal(state.winner,null);
- state=moveGame('code-breaker',state,options,0,{type:'next'});assert.equal(state.data.maker,1);
- state=moveGame('code-breaker',state,options,1,{type:'secret',code:secret});state=moveGame('code-breaker',state,options,0,{type:'guess',code:secret});
- assert.equal(state.winner,-1);assert.deepEqual(state.scores,[1,1]);
+test('code breaker players hide codes together and alternate guesses with equal chances',()=>{
+ let {options,state}=setup('code-breaker');const codes=[[0,1,2,3],[3,2,1,0]];
+ state=moveGame('code-breaker',state,options,1,{type:'secret',code:codes[1]});
+ assert.equal(state.data.phase,'secret');
+ assert.equal(gameView('code-breaker',state,0,options).secret,null);
+ assert.deepEqual(gameView('code-breaker',state,1,options).secret,codes[1]);
+ assert.throws(()=>moveGame('code-breaker',state,options,1,{type:'secret',code:codes[0]}),/이미/);
+ assert.throws(()=>moveGame('code-breaker',state,options,0,{type:'guess',code:codes[1]}));
+ state=moveGame('code-breaker',state,options,0,{type:'secret',code:codes[0]});
+ assert.throws(()=>moveGame('code-breaker',state,options,1,{type:'guess',code:codes[0]}),/차례/);
+ state=moveGame('code-breaker',state,options,0,{type:'guess',code:codes[1]});
+ assert.equal(state.winner,null);assert.equal(state.data.last,null);
+ assert.throws(()=>moveGame('code-breaker',state,options,0,{type:'guess',code:codes[1]}),/차례/);
+ state=moveGame('code-breaker',state,options,1,{type:'guess',code:codes[0]});
+ assert.equal(state.winner,-1);assert.deepEqual(state.scores,[0,0]);
+ assert.deepEqual(state.data.last.secrets,codes);
+});
+test('code breaker alternates first player across rounds and totals round wins',()=>{
+ const options=gameOptions('code-breaker',{rounds:2,first:1});let state=startGame('code-breaker',options,names);
+ for(let round=0;round<2;round++){
+  for(const seat of [0,1])state=moveGame('code-breaker',state,options,seat,{type:'secret',code:[0,1,2,3]});
+  const first=state.data.first;assert.equal(first,1-round);
+  for(const seat of [first,1-first])state=moveGame('code-breaker',state,options,seat,{type:'guess',code:seat===0?[0,1,2,3]:[5,5,5,5]});
+  assert.deepEqual(state.scores,[round+1,0]);
+  if(round===0){assert.equal(state.winner,null);assert.throws(()=>moveGame('code-breaker',state,options,0,{type:'next'}),/선공/);state=moveGame('code-breaker',state,options,first,{type:'next'});assert.deepEqual(state.data.secrets,[null,null]);assert.deepEqual(state.data.histories,[[],[]]);}
+ }
+ assert.equal(state.winner,0);
+});
+test('code breaker exhausted guesses draw and invalid codes are rejected',()=>{
+ const options=gameOptions('code-breaker',{dup:false});let state=startGame('code-breaker',options,names);
+ for(const code of [[0,0,1,2],[0,1,2],[0,1,2,6]])assert.throws(()=>moveGame('code-breaker',state,options,0,{type:'secret',code}));
+ for(const seat of [0,1])state=moveGame('code-breaker',state,options,seat,{type:'secret',code:[0,1,2,3]});
+ for(let i=0;i<options.rows;i++)for(const seat of [0,1])state=moveGame('code-breaker',state,options,seat,{type:'guess',code:[3,2,1,0]});
+ assert.equal(state.winner,-1);assert.deepEqual(state.data.last.turns,[options.rows,options.rows]);
 });
 test('blackbox simultaneous solving hides the secret, peer observations and peer costs',()=>{
  let {options,state}=setup('function-blackbox');

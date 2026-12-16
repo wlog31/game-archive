@@ -25,8 +25,10 @@ test('broadcasts hide tiles, unhit fleets, current codes and blackbox work even 
  assert.ok(view.seas[1].shots.length);assert.equal(view.seas[0].ships,undefined);assert.equal(view.seas[1].ships,undefined);assert.equal(view.last,undefined);
  options=gameOptions('code-breaker');state=startGame('code-breaker',options,names);
  state=moveGame('code-breaker',state,options,0,{type:'secret',code:[1,2,3,4]});view=broadcastView('code-breaker',state,options);
- assert.equal(view.secret,undefined);assert.deepEqual(view.history,[]);
- state=moveGame('code-breaker',state,options,1,{type:'guess',code:[1,2,3,4]});view=broadcastView('code-breaker',state,options);assert.deepEqual(view.last.secret,[1,2,3,4]);
+ assert.equal(view.secret,undefined);assert.deepEqual(view.histories,[[],[]]);
+ state=moveGame('code-breaker',state,options,1,{type:'secret',code:[4,3,2,1]});
+ state=moveGame('code-breaker',state,options,0,{type:'guess',code:[4,3,2,1]});view=broadcastView('code-breaker',state,options);assert.equal(view.last,null);assert.equal(view.secrets,undefined);
+ state=moveGame('code-breaker',state,options,1,{type:'guess',code:[1,2,3,4]});view=broadcastView('code-breaker',state,options);assert.deepEqual(view.last.secrets,[[1,2,3,4],[4,3,2,1]]);
  options=gameOptions('function-blackbox');state=startGame('function-blackbox',options,names);
  state=moveGame('function-blackbox',state,options,0,{type:'query',x:3});
  state=moveGame('function-blackbox',state,options,0,{type:'guess',coeffs:state.data.secret});
