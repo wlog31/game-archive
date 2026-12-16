@@ -109,7 +109,7 @@ export function moveGame(id,current,options,seat,action) {
       else if(action.type==='sonar') {expect(charge.sonar>0 && Array.isArray(action.equations) && action.equations.length>=1 && action.equations.length<=2);const rels=action.equations.map(text=>{expect(typeof text==='string'&&text.length<=100);return bs.parseRelation(text,['<','>','<=','>=']);});points=bs.regionPoints(rels,g.board);expect(points.length,'탐지 영역 안에 격자점이 없습니다.');charge.sonar--;g.last[seat]={kind:'sonar',count:bs.sonarCount(enemy,points)};}
       else invalid('알 수 없는 무기입니다.');
       if(action.type!=='sonar') {expect(points.some(([x,y])=>!enemy.shots.has(bs.key(x,y))),'이미 포격한 위치입니다.');const result=bs.fireAt(enemy,points);g.last[seat]={kind:action.type,hits:result.hits,sunk:result.sunk.map(s=>s.name)};}
-      g.turns[seat]++;state.scores=g.turns.slice();if(bs.allSunk(enemy))state.winner=seat;else g.turn=1-seat;break;
+      g.turns[seat]++;state.scores=g.sides.map((_,i)=>bs.hitCount(g.sides[1-i]));state.winner=bs.matchWinner(g.turns,state.scores);if(state.winner===null)g.turn=1-seat;break;
     }
     case 'code-breaker': {
       const validCode=code=>Array.isArray(code)&&code.length===options.pegs&&code.every(n=>integer(n,0,options.colors-1))&&(options.dup||new Set(code).size===code.length);
@@ -159,7 +159,7 @@ export function gameView(id,state,seat,options) {
   const g=state.data,base={winner:state.winner,scores:state.scores,turn:whoseTurn(id,state),reason:state.reason || null};
   // Construct projections explicitly for games containing private information.
   if(id==='black-white')return {...base,phase:g.phase,round:g.round,leader:g.leader,nextLeader:g.nextLeader,hand:g.hands[seat],counts:[bw.colorCounts(g,0),bw.colorCounts(g,1)],lead:g.lead?{player:g.lead.player,color:bw.colorOf(g.lead.tile)}:null,last:g.history.length?{winner:g.history.at(-1).winner,colors:g.history.at(-1).tiles.map(bw.colorOf)}:null};
-  if(id==='battleship')return {...base,phase:g.phase,board:g.board,placed:g.sides.map(Boolean),own:g.sides[seat]?{ships:g.sides[seat].ships,shots:[...g.sides[seat].shots]}:null,enemy:g.sides[1-seat]?{shots:[...bs.attackerView(g.sides[1-seat])],remaining:bs.shipCellTotal(g.sides[1-seat])-bs.hitCount(g.sides[1-seat])}:null,charges:g.charges[seat],last:g.last[seat]};
+  if(id==='battleship')return {...base,phase:g.phase,board:g.board,turns:g.turns.slice(),turnLimit:bs.TURN_LIMIT,placed:g.sides.map(Boolean),own:g.sides[seat]?{ships:g.sides[seat].ships,shots:[...g.sides[seat].shots]}:null,enemy:g.sides[1-seat]?{shots:[...bs.attackerView(g.sides[1-seat])],remaining:bs.shipCellTotal(g.sides[1-seat])-bs.hitCount(g.sides[1-seat])}:null,charges:g.charges[seat],last:g.last[seat]};
   if(id==='code-breaker')return {...base,phase:g.phase,index:g.index,total:g.total,maker:g.maker,history:g.history,secret:g.phase==='secret'&&seat===g.maker?null:g.phase==='guess'&&seat===g.maker?g.secret:null,last:g.last};
   if(id==='coord-baseball')return {...base,...xbPublic(g,options,state),secret:g.secrets[seat]};
   if(id==='function-blackbox')return {...base,phase:g.phase,level:options.level,own:g.players[seat],done:g.players.map(p=>p.done),scores:state.winner===null?null:state.scores,answer:state.winner!==null?g.secret:null};
@@ -175,7 +175,7 @@ export function gameView(id,state,seat,options) {
 export function broadcastView(id,state,options) {
   const g=state.data,base={winner:state.winner,scores:state.scores,turn:whoseTurn(id,state),reason:state.reason||null};
   if(id==='black-white')return {...base,phase:g.phase,round:g.round,leader:g.leader,counts:[bw.colorCounts(g,0),bw.colorCounts(g,1)],lead:g.lead?{player:g.lead.player,color:bw.colorOf(g.lead.tile)}:null,last:g.history.length?{winner:g.history.at(-1).winner,colors:g.history.at(-1).tiles.map(bw.colorOf)}:null};
-  if(id==='battleship')return {...base,phase:g.phase,board:g.board,placed:g.sides.map(Boolean),seas:g.sides.map(side=>side?{shots:[...bs.attackerView(side)],remaining:bs.shipCellTotal(side)-bs.hitCount(side)}:null)};
+  if(id==='battleship')return {...base,phase:g.phase,board:g.board,turns:g.turns.slice(),turnLimit:bs.TURN_LIMIT,placed:g.sides.map(Boolean),seas:g.sides.map(side=>side?{shots:[...bs.attackerView(side)],remaining:bs.shipCellTotal(side)-bs.hitCount(side)}:null)};
   if(id==='code-breaker')return {...base,phase:g.phase,index:g.index,total:g.total,maker:g.maker,history:g.history.map(h=>({code:h.code,feedback:h.feedback})),last:g.last?{solved:g.last.solved,turns:g.last.turns,secret:g.last.secret}:null};
   if(id==='coord-baseball')return {...base,...xbPublic(g,options,state)};
   if(id==='function-blackbox')return {...base,scores:state.winner===null?null:state.scores,phase:g.phase,level:options.level,done:g.players.map(p=>p.done),...(state.winner!==null?{answer:g.secret,results:g.players.map(p=>({cost:p.cost,wrong:p.wrong,solved:p.solved,points:p.points}))}:{})};

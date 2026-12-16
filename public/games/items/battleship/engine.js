@@ -13,6 +13,14 @@ export const FLEET = [
   { id: "destroyer", name: "구축함", len: 2 }
 ];
 
+export const TURN_LIMIT = 10;
+
+// Both players receive the same number of actions, including the final reply.
+export function matchWinner(turns, scores) {
+  if (turns.some(n => n < TURN_LIMIT)) return null;
+  return scores[0] === scores[1] ? -1 : scores[0] > scores[1] ? 0 : 1;
+}
+
 export const EPS = 1e-9;
 export const key = (x, y) => `${x},${y}`;
 export const unkey = (k) => k.split(",").map(Number);

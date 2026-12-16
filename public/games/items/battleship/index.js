@@ -1,6 +1,6 @@
 import { practice, report } from "../../runtime.js";
 import {
-  BOARDS, FLEET, aiShot, allSunk, canPlace, createSide, curveSegments, fireAt, hitCount, inBoard, key, laserPoints,
+  BOARDS, FLEET, aiShot, TURN_LIMIT, matchWinner, canPlace, createSide, curveSegments, fireAt, hitCount, inBoard, key, laserPoints,
   parseExpression, parseRelation, polarToPoint, randomFleet, regionPoints, shipCellTotal, shipCells, isSunk, sonarCount
 } from "./engine.js";
 
@@ -9,7 +9,7 @@ export const meta = {
   category: "arcade",
   type: "games",
   title: "좌표 해전",
-  summary: "좌표평면 격자점에 숨은 함대를 좌표·극좌표 포격, 함수 그래프 레이저, 연립부등식 탐지기로 찾아 격침하는 배틀쉽 게임.",
+  summary: "좌표·극좌표 포격, 함수 그래프 레이저, 연립부등식 탐지기를 활용해 각자 10번 안에 더 많은 배 칸을 맞히면 이기는 좌표 해전.",
   mark: "🚢",
   hash: "#battleship",
   stylesheet: "./games/items/battleship/style.css",
@@ -138,15 +138,15 @@ export function render() {
         <section class="bs-intro">
           <p class="eyebrow">격자점 위의 숨은 함대</p>
           <h1 id="battleshipTitle">좌표 <span>해전</span></h1>
-          <p>좌표평면의 격자점 위에 함대 5척(항공모함 5칸, 전함 4칸, 순양함·잠수함 3칸, 구축함 2칸)이 가로 또는 세로로 숨어 있습니다. <b>좌표 (x, y)</b>나 <b>극좌표 (r, θ)</b>로 한 점을 포격하고, <b>함수 그래프 레이저</b>로 그래프가 지나는 격자점을 한꺼번에 쓸어 버리고, <b>연립부등식 탐지기</b>로 영역 안에 배가 몇 칸 있는지 알아내 적 함대를 모두 격침하세요.</p>
+          <p>좌표평면의 격자점 위에 함대 5척(항공모함 5칸, 전함 4칸, 순양함·잠수함 3칸, 구축함 2칸)이 가로 또는 세로로 숨어 있습니다. <b>좌표 (x, y)</b>나 <b>극좌표 (r, θ)</b>로 한 점을 포격하고, <b>함수 그래프 레이저</b>로 그래프가 지나는 격자점을 한꺼번에 쓸어 버리고, <b>연립부등식 탐지기</b>로 영역 안에 배가 몇 칸 있는지 알아내세요. <b>각자 10번의 작전으로 더 많은 배 칸을 맞히면 승리</b>하며, 명중 수가 같으면 무승부입니다.</p>
         </section>
 
         <section class="bs-panel bs-setup">
           <h2>게임 방식</h2>
           <div class="bs-modes" role="radiogroup" aria-label="게임 방식">
-            <label class="bs-mode"><input type="radio" name="bs-mode" value="solo" checked><span><b>혼자 작전</b><small>컴퓨터가 숨긴 함대를 가장 적은 턴으로 격침합니다.</small></span></label>
-            <label class="bs-mode"><input type="radio" name="bs-mode" value="ai"><span><b>컴퓨터와 해전</b><small>내 함대를 배치하고 컴퓨터와 번갈아 포격합니다.</small></span></label>
-            <label class="bs-mode"><input type="radio" name="bs-mode" value="duel"><span><b>둘이 해전</b><small>한 화면에서 번갈아 가며, 서로의 함대를 먼저 격침하면 승리.</small></span></label>
+            <label class="bs-mode"><input type="radio" name="bs-mode" value="solo" checked><span><b>혼자 작전</b><small>10번의 작전으로 최대한 많은 배 칸을 맞힙니다.</small></span></label>
+            <label class="bs-mode"><input type="radio" name="bs-mode" value="ai"><span><b>컴퓨터와 해전</b><small>컴퓨터와 각자 10번씩 작전 후 명중 수를 겨룹니다.</small></span></label>
+            <label class="bs-mode"><input type="radio" name="bs-mode" value="duel"><span><b>둘이 해전</b><small>한 화면에서 각자 10번씩 작전 후 명중 수가 많으면 승리.</small></span></label>
           </div>
           <div class="bs-fields">
             <label>바다(좌표 범위)<select data-bs="board">${Object.values(BOARDS).map((b) => `<option value="${b.id}">${b.label}</option>`).join("")}</select></label>
@@ -260,7 +260,8 @@ export function render() {
           <li><b>극좌표 포격</b> 원점에서 거리 r, x축 양의 방향에서 잰 각 θ로 점을 지정합니다. (x, y) = (r cos θ, r sin θ). 예) (3, 4)는 r = 5, θ ≈ 53.13°, (2, 2)는 r = 2√2, θ = 45°. 계산한 점이 격자점이 아니면 발사되지 않습니다.</li>
           <li><b>그래프 레이저</b> 방정식의 그래프가 지나는 <b>모든 격자점</b>을 한 턴에 쏩니다. y = 2x + 1은 x가 정수일 때 y도 정수이므로 격자점을 많이 지나지만, y = ½x + 3은 x가 짝수일 때만 격자점을 지납니다. 이차함수 y = (x − 3)², 원 x² + y² = 25, 세로선 x = 4도 쓸 수 있습니다.</li>
           <li><b>부등식 탐지기</b> 부등식 1~2개가 나타내는 영역(연립부등식이면 두 영역의 공통부분) 안의 격자점을 조사해 <b>아직 맞히지 않은 배 칸의 개수</b>만 알려 줍니다. 위치는 알려 주지 않으니 영역을 나누어 가며 좁혀 보세요. 경계선 위의 점은 ≤, ≥일 때만 포함됩니다.</li>
-          <li><b>턴</b> 어떤 무기를 쓰든 한 번 사용이 한 턴입니다. 레이저와 탐지기는 정해진 횟수만 쓸 수 있습니다. 이미 쏜 점, 격자점이 아닌 점, 격자점을 하나도 지나지 않는 그래프는 턴을 쓰지 않고 다시 입력합니다.</li>
+          <li><b>승리 조건</b> 각자 10턴을 마친 뒤 명중한 배 칸 수가 많은 쪽이 이깁니다. 같으면 무승부이며, 먼저 함대를 모두 맞혀도 상대의 10턴까지 진행합니다. 혼자 작전은 10턴 동안의 명중 수를 기록합니다. 같은 칸은 중복 득점하지 않습니다.</li>
+          <li><b>턴</b> 어떤 무기를 쓰든 한 번 사용이 한 턴입니다. 탐지기도 10턴 중 1턴을 사용하며 명중 점수는 없습니다. 레이저와 탐지기는 정해진 횟수만 쓸 수 있습니다. 이미 쏜 점, 격자점이 아닌 점, 격자점을 하나도 지나지 않는 그래프는 턴을 쓰지 않고 다시 입력합니다.</li>
           <li><b>확률로 보는 전략</b> 10×10 바다에서 17칸이 배이므로 아무 데나 쏘면 명중 확률은 17%. 가장 작은 배가 2칸이므로 (x + y)가 짝수인 점만 쏘아도 모든 배를 반드시 한 번은 맞힐 수 있습니다(체스판 전략). ‘어려움’ 컴퓨터는 남은 배가 놓일 수 있는 모든 경우를 세어 확률이 가장 높은 점을 쏩니다.</li>
         </ul>
       </details>
@@ -470,6 +471,7 @@ export function mount(root, { backToCatalog, goHome } = {}) {
         const rel = parseRelation(f.eq.value, ["="]);
         const pts = laserPoints(rel, board);
         if (!pts.length) throw new Error("이 그래프는 바다의 격자점을 하나도 지나지 않아요.");
+        if (!pts.some(([x, y]) => !side.shots.has(key(x, y)))) throw new Error("이미 쏜 점만 지나는 그래프예요.");
         const res = fireAt(side, pts);
         p.charges.laser -= 1;
         p.fired += res.fresh;
@@ -523,10 +525,12 @@ export function mount(root, { backToCatalog, goHome } = {}) {
   }
 
   function afterAction() {
-    const side = targetSide();
-    if (allSunk(side)) {
+    const winner = settings.mode === "solo"
+      ? (me().turns >= TURN_LIMIT ? 0 : null)
+      : matchWinner(game.players.map(p => p.turns), game.players.map(p => p.hits));
+    if (winner !== null) {
       game.over = true;
-      game.winner = game.turn;
+      game.winner = winner;
       update();
       return;
     }
@@ -554,9 +558,10 @@ export function mount(root, { backToCatalog, goHome } = {}) {
     addLog(`<em>컴퓨터</em> 🎯 ${pt(shot)} ${res.hits ? '<span class="bs-key-hit">명중!</span>' : "빗나감"}${res.sunk.length ? ` 내 ${sunkText(res.sunk)} 격침당함!` : ""}`, res.hits ? "is-enemy-hit" : "is-enemy");
     game.aiSummary = `컴퓨터의 반격: ${pt(shot)} ${res.hits ? "명중" : "빗나감"}${res.sunk.length ? ` · 내 ${sunkText(res.sunk)} 격침당함` : ""}`;
     game.waiting = false;
-    if (allSunk(mine)) {
+    const winner = matchWinner(game.players.map(p => p.turns), game.players.map(p => p.hits));
+    if (winner !== null) {
       game.over = true;
-      game.winner = 1;
+      game.winner = winner;
     }
     update();
   }
@@ -684,10 +689,10 @@ export function mount(root, { backToCatalog, goHome } = {}) {
     const side = targetSide();
     const left = shipCellTotal(side) - hitCount(side);
     const items = [
-      ["턴", `${p.turns}`],
+      ["작전 횟수", `${p.turns} / ${TURN_LIMIT}`],
       ["명중 / 쏜 점", `${p.hits} / ${p.fired}`],
       ["명중률", p.fired ? `${Math.round((p.hits / p.fired) * 100)}%` : "–"],
-      ["남은 적 배 칸", `${left}`],
+      [settings.mode === "solo" ? "남은 적 배 칸" : "상대 명중", settings.mode === "solo" ? `${left}` : `${enemyOf(game.turn).hits}칸`],
       ["레이저 · 탐지", `${p.charges.laser} · ${p.charges.sonar}`]
     ];
     $("stats").innerHTML = items.map(([label, value]) => `<div class="bs-stat"><span>${label}</span><strong>${value}</strong></div>`).join("");
@@ -706,8 +711,7 @@ export function mount(root, { backToCatalog, goHome } = {}) {
   function statusText() {
     const p = me();
     if (game.over) {
-      if (settings.mode === "ai" && game.winner === 1) return "내 함대가 모두 격침되었습니다…";
-      return `${settings.mode === "duel" ? `<b>${esc(p.name)}</b>님이 ` : ""}적 함대를 모두 격침했습니다! (${p.turns}턴)`;
+      return settings.mode === "solo" ? `10번의 작전 완료 · 명중 ${p.hits}칸` : `양측 10번의 작전 완료 · ${game.winner === -1 ? "무승부" : `${esc(game.players[game.winner].name)}님 승리!`}`;
     }
     if (game.waiting) return `${game.lastSummary} · 컴퓨터가 조준 중…`;
     if (game.handoff) return game.lastSummary;
@@ -720,30 +724,22 @@ export function mount(root, { backToCatalog, goHome } = {}) {
   }
 
   function renderFinal() {
-    if (game.over) report(root, game.winner === 0 ? 'win' : 'loss', game.players[0].turns);
+    if (game.over) report(root, game.winner === -1 ? 'draw' : game.winner === 0 ? 'win' : 'loss', game.players[0].hits);
     $("final").hidden = !game.over;
     $("handoff").hidden = !game.handoff || game.over;
     $("controls").hidden = game.over || game.handoff;
     if (game.handoff) $("handoff-text").innerHTML = `${game.lastSummary}<br><small class="bs-muted">결과를 확인했다면 화면을 ${esc(enemyOf(game.turn).name)}님에게 넘기세요.</small>`;
     if (!game.over) return;
-    const p = game.players[game.winner];
-    const rate = p.fired ? Math.round((p.hits / p.fired) * 100) : 0;
+    const p = game.players[0];
     if (settings.mode === "solo") {
-      const k = p.turns <= 30 ? 3 : p.turns <= 45 ? 2 : 1;
-      $("final-title").innerHTML = `함대 전멸! <span class="bs-stars" aria-label="별 ${k}개">${"★".repeat(k)}${"☆".repeat(3 - k)}</span>`;
-      $("final-text").textContent = `${p.turns}턴 · 명중률 ${rate}% · 레이저 ${settings.laser - p.charges.laser}번, 탐지 ${settings.sonar - p.charges.sonar}번 사용. (★★★: 30턴 이하, ★★: 45턴 이하)`;
+      $("final-title").textContent = `작전 완료! 명중 ${p.hits}칸`;
+      const rate = p.fired ? Math.round(p.hits / p.fired * 100) : 0;
+      $("final-text").textContent = `10번의 작전 · 명중 ${p.hits} / 17칸 · 명중률 ${rate}%`;
       $("next").textContent = "새 함대로 다시 →";
-    } else if (settings.mode === "ai") {
-      const won = game.winner === 0;
-      $("final-title").textContent = won ? "승리! 🎉" : "패배…";
-      $("final-text").textContent = won
-        ? `${p.turns}턴 만에 컴퓨터(${LEVEL_LABEL[settings.level]}) 함대를 격침했습니다 · 명중률 ${rate}%`
-        : `컴퓨터가 ${p.turns}턴 만에 내 함대를 격침했습니다. 적의 남은 배가 보드에 드러나 있어요.`;
-      $("next").textContent = "함대 다시 배치 →";
     } else {
-      $("final-title").textContent = `${p.name}님 승리! 🎉`;
-      $("final-text").textContent = `${p.turns}턴 · 명중률 ${rate}%. 상대 바다에 남은 배가 드러나 있어요.`;
-      $("next").textContent = "다시 대결 →";
+      $("final-title").textContent = game.winner === -1 ? "무승부!" : `${game.players[game.winner].name}님 승리! 🎉`;
+      $("final-text").textContent = `각자 10번의 작전 · ${game.players.map(p => `${p.name} 명중 ${p.hits}칸`).join(" · ")}`;
+      $("next").textContent = settings.mode === "ai" ? "함대 다시 배치 →" : "다시 대결 →";
     }
   }
 
