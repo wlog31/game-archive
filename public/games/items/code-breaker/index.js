@@ -160,7 +160,7 @@ export function mount(root, { backToCatalog, goHome } = {}) {
   let settings = { mode: "solo", colors: 6, pegs: 4, rows: 10, dup: true, assist: true, rounds: 2, names: ["플레이어 1", "플레이어 2"] };
   let universe = [];       // 가능한 모든 코드
   let game = null;         // { secret, history, candidates, current, cursor, over, won, hints, startedAt, endedAt }
-  let duel = null;         // { index, total, scores: [a, b], log: [] }
+  let duel = null;         // Round scores, two hidden codes and separate guess boards.
   let secretDraft = [];
   let secretCursor = 0;
   let secretHidden = false;
@@ -355,8 +355,8 @@ export function mount(root, { backToCatalog, goHome } = {}) {
     const items = [
       ["추측", `${turns()} / ${settings.rows}`],
       ["남은 기회", `${settings.rows - turns()}`],
-      ["남은 후보", !duel && settings.assist || game.over || settings.mode === "ai" ? game.candidates.length.toLocaleString() : "?"],
-      ["얻은 정보", !duel && settings.assist || game.over || settings.mode === "ai" ? `${bits(universe.length, game.candidates.length || 1).toFixed(1)} / ${Math.log2(universe.length).toFixed(1)}비트` : "?"],
+      ["남은 후보", (!duel && settings.assist) || game.over || settings.mode === "ai" ? game.candidates.length.toLocaleString() : "?"],
+      ["얻은 정보", (!duel && settings.assist) || game.over || settings.mode === "ai" ? `${bits(universe.length, game.candidates.length || 1).toFixed(1)} / ${Math.log2(universe.length).toFixed(1)}비트` : "?"],
       ["시간", formatTime(elapsed())]
     ];
     $("stats").innerHTML = items.filter(([label]) => practice(root) || !["남은 후보", "얻은 정보"].includes(label)).map(([label, value]) => `<div class="cb-stat"><span>${label}</span><strong>${value}</strong></div>`).join("");
