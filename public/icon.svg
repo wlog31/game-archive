@@ -1,1 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="#c7f36b"/><path d="M20 16h17a13 13 0 010 26h-6v9H20zm11 10v6h6a3 3 0 000-6z" fill="#0b0d14"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">PLAYROOM</title>
+  <defs>
+    <linearGradient id="lime" x1="8" y1="0" x2="56" y2="64" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#d8fa9c"/>
+      <stop offset="1" stop-color="#b5e65f"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#lime)"/>
+  <path d="M21 14h13c10 0 16 6 16 15s-6 15-16 15h-5v5a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2V16a2 2 0 0 1 2-2Z" fill="#151c18"/>
+  <path d="M30 23.5c0-1.2.8-1.7 1.8-1.1l8 5.4c1 .6 1 1.8 0 2.4l-8 5.4c-1 .6-1.8.1-1.8-1.1Z" fill="url(#lime)"/>
+</svg>
