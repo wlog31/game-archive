@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {avatarItems,avatarSlots,avatarMarkup,avatarItemMarkup} from '../public/avatar.js';
+import {avatarItems,defaultAvatar,normalizeAvatar,avatarMarkup,avatarItemMarkup} from '../public/avatar.js';
 
-test('all equipment combinations keep SVG paint references local and unique across portraits and product cards',()=>{
-  const combinations=Object.keys(avatarSlots).reduce((looks,slot)=>looks.flatMap(look=>avatarItems.filter(i=>i.slot===slot).map(item=>({...look,[slot]:item.id}))),[{}]);
+test('every character and accessory keep SVG paint references local and unique across portraits and product cards',()=>{
+  const combinations=avatarItems.filter(i=>i.slot==='body').flatMap(body=>avatarItems.map(item=>({...defaultAvatar,body:body.id,[item.slot]:item.id})));
+  combinations.push({...defaultAvatar,body:'body-ink',hat:'hat-party',face:'face-monocle',tool:'tool-sextant',pen:'pen-quill',invention:'invention-orrery'});
   const ids=new Set();
   const inspect=markup=>{
     const local=new Set([...markup.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]));
@@ -22,4 +23,16 @@ test('legacy item IDs render safely and invalid saved equipment falls back witho
   assert.doesNotThrow(()=>avatarMarkup({body:'missing',hat:'<script>',face:null}));
   const markup=avatarMarkup({background:'<script>alert(1)</script>'},'" onmouseover="alert(1)');
   assert.doesNotMatch(markup,/<script|class="[^"]*"\s+onmouseover=/);
+});
+
+test('six individually named scholars are balanced between men and women and old equipment gains empty accessory slots',()=>{
+  const bodies=avatarItems.filter(i=>i.slot==='body');
+  assert.equal(bodies.length,6);
+  assert.equal(bodies.filter(i=>i.gender==='male').length,3);
+  assert.equal(bodies.filter(i=>i.gender==='female').length,3);
+  assert.ok(bodies.some(i=>i.gender==='male'&&i.price===0));
+  assert.ok(bodies.some(i=>i.gender==='female'&&i.price===0));
+  const look=normalizeAvatar({body:'body-peach',hat:'hat-cap',face:'face-star',background:'background-gold'});
+  assert.equal(look.body,'body-peach');assert.equal(look.hat,'hat-cap');
+  assert.equal(look.tool,'tool-none');assert.equal(look.pen,'pen-none');assert.equal(look.invention,'invention-none');
 });

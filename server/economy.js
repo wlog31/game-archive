@@ -13,7 +13,11 @@ export function matchReward(match,userId) {
   const level=Array.isArray(settings)?settings.find(s=>s?.key===levelKey)?.value:null;
   return level==='normal'?20:level==='hard'?30:0;
 }
-const profileState=row=>row?JSON.parse(row.state):{owned:[...starterItems],spent:0,equipped:{...defaultAvatar}};
+// Existing inventories receive the new free empty slots without losing purchases or spend.
+const profileState=row=>{
+  const saved=row?JSON.parse(row.state):{spent:0,equipped:{...defaultAvatar}};
+  return {...saved,owned:[...new Set([...starterItems,...(saved.owned||[])])],equipped:normalizeAvatar(saved.equipped)};
+};
 export async function equippedAvatar(id) {return normalizeAvatar(profileState(await store.get('profiles',{id})).equipped);}
 export async function profileAvatars(ids,rows=null) {
   if(rows){const profiles=new Map(rows.map(row=>[row.id,row]));return ids.map(id=>id?normalizeAvatar(profileState(profiles.get(id)).equipped):null);}

@@ -7,7 +7,8 @@ process.env.ARCADE_DB=resolve(`test-results/economy-${randomUUID()}.sqlite`);
 const {handler}=await import('../server/handler.js');
 const {store}=await import('../server/store.js');
 const {hashPassword}=await import('../server/security.js');
-const {matchReward}=await import('../server/economy.js');
+const {matchReward,economy}=await import('../server/economy.js');
+const {starterItems}=await import('../public/avatar.js');
 if(process.env.ARCADE_FIREBASE_TEST==='1')test.after(async()=>{const {firebaseRequest}=await import('../server/firebase-store.js');await firebaseRequest('',{method:'DELETE'});});
 
 test('rewards require a completed eligible win and the correct player and difficulty',()=>{
@@ -45,7 +46,7 @@ test('account coins, retry-safe rewards and purchases, concurrent spending, equi
   const [a,b,viewer]=players,profile=async(p=a)=>(await call('avatar',undefined,p.cookie)).body.profile;
   assert.equal((await call('avatar')).status,401);
   assert.equal((await profile()).coins,0);
-  assert.equal((await profile()).owned.length,4);
+  assert.equal((await profile()).owned.length,starterItems.length);
   assert.equal((await call('avatar',{type:'buy',itemId:'hat-cap',price:0,coins:99999},a.cookie)).status,409);
   assert.equal((await call('avatar',{type:'equip',itemId:'hat-cap'},a.cookie)).status,400);
   assert.equal((await call('avatar',{type:'buy',itemId:'invalid'},a.cookie)).status,400);
@@ -67,12 +68,12 @@ test('account coins, retry-safe rewards and purchases, concurrent spending, equi
   const race=await Promise.all(['body-peach','background-ocean'].map(itemId=>call('avatar',{type:'buy',itemId},a.cookie)));
   assert.deepEqual(race.map(r=>r.status).sort(),[200,409]);
   const bought=race[0].status===200?'body-peach':'background-ocean',slot=bought==='body-peach'?'body':'background';
-  const before=await profile();assert.ok(before.coins>=0);assert.equal(before.owned.length,5);
+  const before=await profile();assert.ok(before.coins>=0);assert.equal(before.owned.length,starterItems.length+1);
   const retries=await Promise.all(Array.from({length:3},()=>call('avatar',{type:'buy',itemId:bought},a.cookie)));
   assert.ok(retries.every(r=>r.status===200));assert.equal((await profile()).spent,before.spent);
   assert.equal((await call('avatar',{type:'equip',itemId:bought,userId:b.id},a.cookie)).status,200);
   assert.equal((await profile()).equipped[slot],bought);
-  assert.equal((await profile(b)).coins,0);assert.equal((await profile(b)).owned.length,4);
+  assert.equal((await profile(b)).coins,0);assert.equal((await profile(b)).owned.length,starterItems.length);
   let room=(await call('rooms',{game:'black-white'},a.cookie)).body.room;
   assert.equal(room.appearances[0][slot],bought);
   const path=`rooms/${room.code}`;
@@ -88,4 +89,21 @@ test('account coins, retry-safe rewards and purchases, concurrent spending, equi
   assert.equal(stats.body.h2h.find(r=>r.opponentId===a.id).avatar[slot],bought);
   await store.update('users',{id:a.id},{status:'suspended'});
   assert.equal((await call('avatar',undefined,a.cookie)).status,401);
+});
+
+test('legacy inventories gain free accessory slots while paid ownership, equipment and spending remain intact',async()=>{
+  const user={id:randomUUID(),role:'player'},now=new Date().toISOString();
+  for(let i=0;i<5;i++)await store.insert('matches',{id:randomUUID(),game:'black-white',mode:'ai',player1:user.id,player2:null,status:'finished',outcome:'win',score:6,created_at:now,finished_at:now,settings:JSON.stringify([{key:'level',value:'normal'}])});
+  await store.insert('profiles',{id:user.id,state:JSON.stringify({owned:['body-mint','hat-none','face-none','background-night','hat-cap'],spent:60,equipped:{body:'body-mint',hat:'hat-cap',face:'face-none',background:'background-night'}})});
+  const before=await economy(user);
+  assert.equal(before.coins,40);assert.equal(before.spent,60);assert.ok(before.owned.includes('hat-cap'));
+  for(const id of ['tool-none','pen-none','invention-none'])assert.ok(before.owned.includes(id));
+  assert.equal(before.equipped.hat,'hat-cap');assert.equal(before.equipped.tool,'tool-none');
+  const bought=await economy(user,{type:'buy',itemId:'pen-quill'});
+  assert.equal(bought.coins,0);assert.equal(bought.spent,100);
+  await economy(user,{type:'equip',itemId:'pen-quill'});
+  const after=await economy(user);
+  assert.equal(after.equipped.pen,'pen-quill');assert.equal(after.equipped.hat,'hat-cap');
+  assert.equal(after.equipped.tool,'tool-none');assert.equal(after.equipped.invention,'invention-none');
+  assert.equal(after.owned.length,starterItems.length+2);assert.equal(after.spent,100);
 });
