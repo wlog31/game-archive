@@ -54,16 +54,6 @@ export function garmentVolume(key,id,p){
     ${key==='body-sky'?`<rect x="101" y="263" width="113" height="58" fill="url(#${id}-grain)"/>${path('M110 269h95m-93 6v43m90-43v43','#d2ae7d',.62,.8)}`:''}
   </g>`;
 }
-export function hairDetail(key,id,wig){
-  if(wig)return '';
-  // Outer curls are behind the head in portraitParts; keep these accents above the hairline.
-  if(key==='body-peach')return path('M120 85q-4-14 8-16m11-7q-4-12 8-14m20-2q14-3 15 10m13 6q16-3 17 12','#c6a57e',.18,.9);
-  if(key==='body-lilac')return `${path('M150 40q9-14 28-9m-26 14q15-16 31-8m-30 13q17-13 35-5m-53 45q19-9 31-22m13 8q9 9 13 25','#c2b69d',.3,.65)}${[0,1,2,3,4,5,6].map(i=>path(`m${109-i*.6} ${166+i*12}q9-4 12 3`,'#b8af98',.27,.7)).join('')}`;
-  if(key==='body-sky')return path('m120 95 17-16m-9 19 19-19m-6 11 12-17m4 9 4-21m8 22 17-15m-13 27 21-11m-58 19 10-15','#ebc18a',.38,.8);
-  if(key==='body-umber')return path('M124 91q6-16 22-19m-16 21q11-13 27-20m-16 15q13-14 24-17m4 3q18 5 23 14M136 161q8 4 16 0m18 0q9 4 17-1','#c4ac88',.28,.75);
-  if(key==='body-ink')return path('M165 67q-3 24-36 38m27-36q-2 17-28 29m53-18q14 18 14 42m-10-31q10 22 6 52m-67-28q-5 18-4 34m81-30-1 45','#ccc3b0',.26,.7);
-  return path('M107 105q-6 9 1 22m-1-13q-4 8 2 17m98-24q7 11-1 24','#fff1d7',.5,.85);
-}
 export function beardDetail(key,id){
   if(key!=='body-mint')return '';
   return `<path d="M137 169q4 16 17 33m-10-31q4 19 12 31m8-34q-2 22-5 35m12-35q-4 19-9 30m18-35q-5 19-13 29" fill="none" stroke="#fff2d9" stroke-opacity=".5" stroke-width=".75"/>${path('m131 164q-1 13 10 28m41-27q-2 17-12 29','#696f6d',.2,1.5)}`;

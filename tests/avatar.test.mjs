@@ -2,6 +2,21 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {avatarItems,defaultAvatar,normalizeAvatar,avatarMarkup,avatarItemMarkup} from '../public/avatar.js';
 
+test('each scholar has two complete hands with one thumb and four distinct fingers',()=>{
+  for(const body of avatarItems.filter(i=>i.slot==='body')){
+    const markup=avatarMarkup({...defaultAvatar,body:body.id});
+    const hands=[...markup.matchAll(/<g class="scholar-hand"[\s\S]*?<\/g>/g)].map(m=>m[0]);
+    assert.equal(hands.length,2,`${body.name}: two hands`);
+    for(const hand of hands){
+      assert.deepEqual([...hand.matchAll(/data-digit="([^"]+)"/g)].map(m=>m[1]).sort(),['index','little','middle','ring','thumb']);
+      assert.equal([...hand.matchAll(/data-palm\b/g)].length,1);
+      assert.doesNotMatch(hand,/NaN|Infinity|undefined/);
+    }
+    assert.equal([...markup.matchAll(/class="scholar-eye-open"/g)].length,2);
+    assert.equal([...markup.matchAll(/class="scholar-eye-closed"/g)].length,2);
+  }
+});
+
 test('every character and accessory keep SVG paint references local and unique across portraits and product cards',()=>{
   const combinations=avatarItems.filter(i=>i.slot==='body').flatMap(body=>avatarItems.map(item=>({...defaultAvatar,body:body.id,[item.slot]:item.id})));
   combinations.push({...defaultAvatar,body:'body-ink',hat:'hat-party',face:'face-monocle',tool:'tool-sextant',pen:'pen-quill',invention:'invention-orrery'});

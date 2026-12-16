@@ -1,5 +1,7 @@
+import {nativeHair} from './scholar-hair.js';
+import {portraitMotionStyle} from './avatar-motion.js';
 import {portraitEars,facialFeatures,portraitHands,portraitStances} from './scholar-anatomy.js';
-import {materialDefinitions,faceVolume,garmentVolume,hairDetail,beardDetail,finishAccessory} from './scholar-finishes.js';
+import {materialDefinitions,faceVolume,garmentVolume,beardDetail,finishAccessory} from './scholar-finishes.js';
 // Six individual portrait drawings share accessory anchors, not a recolored body.
 const people={
   'body-mint':{name:'기하학자 레온',skin:'#d7b18a',light:'#f1d5ad',shadow:'#98704e',coat:'#e5d7b6',dark:'#84785f',ink:'#214b49',hair:'#dedbd1'},
@@ -45,38 +47,28 @@ function backdrop(key,id){
 const skin=(d,id)=>`<path d="${d}" fill="url(#${id}-skin)" stroke="#6b4c3e" stroke-opacity=".4" stroke-width=".9"/>`;
 function portraitParts(key,id,p,wig){
   const coat=d=>`<path d="${d}" fill="url(#${id}-coat)" stroke="${p.dark}" stroke-width="1.1"/><path d="${d}" fill="url(#${id}-linen)"/>`;
-  let body='',back='',head='',hair='';
+  let body='',head='';
   if(key==='body-mint'){
     body=`${coat('M128 198 81 213q-27 9-40 47L23 320h271l-21-66q-11-33-54-41l-32-17Z')}<path d="m115 205 80 3-15 112H98Z" fill="#1c4846"/><path d="m123 199-28 18 25 103H48l19-72m128-48 34 21-37 99h64l-7-78" fill="url(#${id}-paper)" stroke="#a59472"/>${line('m93 226-18 81m29-76-12 70m120-76-14 70m32-61-12 65','#7c745f','.55')}${skin('M125 182h61l-5 35-25 14-26-19Z',id)}<path d="m84 242 13 69 23-6-13-68Z" fill="url(#${id}-paper)" stroke="#a89470"/><ellipse cx="95" cy="239" rx="13" ry="5" fill="#d8c59f" stroke="#a38e6e"/>${line('m92 251 5 39m-2-35 4 32','#927d5c','.6')}`;
     head=skin('M119 96c-2-21 12-34 37-34 25 0 43 13 45 35l-2 36c-1 17-7 31-18 42-7 7-15 12-23 13-10-2-20-8-26-17-9-12-13-25-13-39Z',id);
-    back=wig?'':`<path d="M122 88q-29 5-26 35l12 32 17-3m72-67q27 5 24 35l-13 33-14-4" fill="url(#${id}-hair)" stroke="#aaa99d"/>`;
-    hair=wig?'':`${line('m110 99-7 21 9 22m95-44 8 19-9 24','#f3e9d5','.6','2')}<path d="M125 98q-11-30 14-33m36-1q27 0 24 30" fill="none" stroke="#e2ded0" stroke-width="8"/>`;
   }else if(key==='body-peach'){
     body=`${coat('M119 202q-38 5-57 32l-24 86h249l-23-83q-10-25-62-35Z')}<path d="m137 204 43-2 28 118h-99Z" fill="#cfa163"/>${skin('M137 179h45v39q-24 16-45-1Z',id)}<path d="m120 202-22 26 32 20 13-30m54-16 23 29-30 19-11-32" fill="#a95659" stroke="#542a36"/>${line('m101 251-18 57m139-57 17 54','#e9b596','.28','1.5')}<path d="M157 219v101" stroke="#d4b38a" stroke-width="1.2"/>${dot(158,235,6,'#b79150')}${dot(158,235,3.2,'#e2c485')}<path d="m87 263 73 12 74-10-3 44-70 10-74-12Z" fill="#3d3331" stroke="#d2b28a"/><path d="m89 261 71 11v42l-66-13Zm73 11 67-10-5 38-62 14Z" fill="url(#${id}-paper)"/>${line('m100 273 48 7m-48 2 48 7m-45 2 45 7m25-20 44-7m-44 15 43-7m-43 15 40-7','#947c57','.65')}`;
-    back=wig?'':`<path d="M111 181q-41-4-38-35-18-22 1-44-5-32 24-40 8-31 38-26 29-22 51-3 32-6 45 23 31 12 23 40 20 24 1 46 1 31-37 39Z" fill="url(#${id}-hair)" stroke="#665044"/>${Array.from({length:16},(_,i)=>{const angle=i*Math.PI/8,x=160+Math.cos(angle)*78,y=108+Math.sin(angle)*66;return `<path d="M${x-6} ${y+7}q-9-14 5-18 11 2 4 12" fill="none" stroke="#96745a" stroke-opacity=".4" stroke-width="1.5"/>`;}).join('')}`;
     head=skin('M121 102c1-21 15-33 38-33 24 0 39 14 40 35l-2 35c-1 13-6 25-14 34-6 7-14 12-23 13-9-1-18-6-24-13-9-9-14-22-14-35Z',id);
-    hair=wig?'':`<path d="M116 116q-5-54 40-56 48-3 48 52l-19-23-13 9-18-14-17 12-10 19Z" fill="url(#${id}-hair)"/>${line('m129 91q13-22 31-17m8 1q22-2 27 24','#9d775b','.45','1.5')}`;
   }else if(key==='body-lilac'){
     body=`${coat('M137 195q-45 5-66 34L47 320h238l-32-97-58-24Z')}<path d="m143 202 31 1 8 117h-39Z" fill="#d1c5a7"/>${skin('M140 177h40v34l-19 12-20-10Z',id)}<path d="m137 195 23 20 24-19 16 19-33 24-39-29Z" fill="#203750" stroke="#a5916b"/>${line('m176 240 6 80m-86-91-20 72m162-65 25 66','#a4b2bd','.35','1.2')}${[246,265,284,303].map(y=>dot(175,y,2.4,'#c8ae70')).join('')}<path d="m207 232 3 7 8 1-6 5 2 8-7-4-6 4 1-8-6-5 8-1Z" fill="url(#${id}-gold)"/><path d="m96 291 47 7-1 22H89Z" fill="#243a54"/>`;
-    back=wig?'':`<path d="M112 113q-9-56 48-61 55-3 51 60l-13 62-78-4Z" fill="url(#${id}-hair)"/><ellipse cx="173" cy="43" rx="32" ry="22" fill="url(#${id}-hair)" stroke="#55545c"/>${line('M151 42q16-17 39 1m-34 6 29 1','#8a8278','.5')}${Array.from({length:8},(_,i)=>`<ellipse cx="${115-i*.6}" cy="${168+i*12}" rx="10" ry="10" fill="${i%2?'#27303b':'#353b45'}" stroke="#797571" stroke-opacity=".5"/>`).join('')}<path d="M103 260h14v7h-14z" fill="#a48a58"/>`;
     head=skin('M120 103c1-22 15-35 38-35 23 1 38 14 39 36l-1 31c0 14-5 27-13 37-7 8-15 13-24 14-8-2-16-7-22-14-10-12-15-25-16-39Z',id);
-    hair=wig?'':`<path d="M118 115q-16-54 39-57 47-4 44 54-17-16-27-33-13 24-47 28l-4 22Z" fill="url(#${id}-hair)"/>${line('M131 94q24-8 38-27m7 7q5 18 17 25','#8b8581','.4','1.2')}`;
   }else if(key==='body-sky'){
     body=`<path d="M119 201q-46 7-63 34l-20 85h250l-23-84q-16-29-63-35Z" fill="url(#${id}-paper)" stroke="#98886e"/>${skin('M139 178h45v40l-23 13-24-16Z',id)}<path d="m130 203 30 17-18 23-20-33m67-7-28 17 18 23 21-33" fill="#e9d9b7" stroke="#b09c7d"/>${coat('M112 215h20v26h60v-27h19l16 106H94Z')}<path d="M121 217v48m81-48v48" stroke="#4d3426" stroke-width="10"/>${dot(121,258,4,'#d3b67c')}${dot(202,258,4,'#d3b67c')}<path d="M126 282h69v38h-69z" fill="#77553f" stroke="#c39b6b"/>${line('M131 287h59m-55 7v20m48-20v20','#e6c799','.5','.9')}<path d="m61 253 29 7-10 27-34-6" fill="#d4c19b" stroke="#a18c6d"/>`;
     head=skin('M119 101c2-21 18-33 40-33 24 0 39 13 40 35l-1 33c-1 14-6 28-15 38-6 7-14 12-23 13-9-1-18-7-24-14-10-12-15-25-16-39Z',id);
-    hair=wig?'':`<path d="m114 117-7-34 14-16-5-18 27 9 12-20 15 16 27-10-2 20 23 9-14 23-9 23-8-27-16 7-8-15-16 13-15-3-11 24Z" fill="url(#${id}-hair)" stroke="#6e3f2c"/>${line('m124 78 17-12m10 4 8-17m7 22 19-15m-45 28 15-8','#e1a56e','.5','2')}`;
   }else if(key==='body-umber'){
     body=`${coat('M115 201q-62 0-78 48L14 320h294l-21-73q-19-43-81-45Z')}<path d="m139 209 44-1 15 112h-72Z" fill="url(#${id}-paper)"/>${skin('M135 176h50v45l-26 13-24-16Z',id)}<path d="m114 204 20 23 25-9 24 10 24-22-6 35-41 14-40-17Z" fill="#345548" stroke="#8e9b7d"/><path d="m141 220 17 10-16 9-6-9m26-1 19-10 4 11-7 9Z" fill="#503836"/>${dot(159,231,4,'#7d5d4c')}${[263,282,301].map(y=>dot(163,y,3,'#b9a171')).join('')}<path d="M205 260q35 34-14 43" fill="none" stroke="#c8ac72" stroke-width="2"/><circle cx="205" cy="263" r="8" fill="url(#${id}-gold)"/><circle cx="205" cy="263" r="5" fill="#ddd0ad"/>${line('M205 259v4l3 2','#6f6045','1','.8')}<path d="m58 259 35 6-6 55H50Z" fill="#6b3f36" stroke="#d0b489"/>${line('m62 265 26 5m-29 37 26 5','#d2b483','.75','2')}`;
-    back=wig?'':`<path d="M115 124q-24-32 1-59 20-21 57-15 41 3 45 42l-8 35-18-28-64 4Z" fill="url(#${id}-hair)"/>`;
     head=skin('M116 102c0-22 17-34 43-34 28 1 44 14 46 36l3 31c2 16-4 30-15 41-9 9-20 15-31 16-13-1-25-7-34-17-10-11-15-25-14-40Z',id);
-    hair=wig?'':`<path d="M116 111q-15-44 27-49 47-13 61 22l3 32-17-25-23-9-26 9-17 1Z" fill="url(#${id}-hair)"/>${line('m129 77q25-15 51-2m-37 6 15-7','#a78d72','.35','2')}`;
   }else{
     body=`<path d="M125 200q-40 4-58 30l-25 90h242l-31-93-56-24Z" fill="url(#${id}-paper)" stroke="#9c8e7c"/>${skin('M142 176h40v38l-21 17-22-17Z',id)}${coat('m112 209 26 5 23 29 22-29 26-5 18 111H94Z')}<path d="m137 204 25 18-17 22-17-29m56-11-22 18 14 23 19-30" fill="#ede0c3" stroke="#b9a589"/>${line('m112 234 4 82m88-82-7 82m-69-63 55 52m-56-38 42 38','#d5bccf','.25','.8')}<path d="m207 252 32 2-2 66h-41Z" fill="#463744" stroke="#b9a183"/><path d="m209 258 22 2-2 52h-27" fill="url(#${id}-paper)"/>`;
-    back=wig?'':`<path d="M109 164q-10-25 1-73 9-36 51-35 50-4 54 48l-3 82-30-11-56 11Z" fill="url(#${id}-hair)"/>`;
     head=skin('M123 103c1-20 14-33 36-33 23 0 38 13 39 34l-3 32c-1 15-6 28-14 38-6 7-14 12-22 13-8-2-16-7-22-15-9-11-15-24-15-38Z',id);
-    hair=wig?'':`<path d="M110 151q-8-78 48-91 50-5 53 53l-4 72-19-11 5-65-17-23q-24 31-53 26l-8 57Z" fill="url(#${id}-hair)"/><path d="M172 65q-5 24-32 38l-11 1q30-19 29-39Z" fill="#c4bfb2"/>${line('m180 74q19 17 18 63m-74-33q-9 21-7 44','#807e7e','.4','1.2')}`;
   }
-  return {body,back,head,hair,features:facialFeatures(key,id,p)};
+  const hair=nativeHair(key,id,wig);
+  return {body,back:hair.back,head,hair:hair.front,features:facialFeatures(key,id,p)};
 }
 
 function hairpiece(key,id){
@@ -122,14 +114,14 @@ function object(key,slot,id){
 }
 function portrait(look,id,p){
   const wig=['hat-cap','hat-party'].includes(look.hat),parts=portraitParts(look.body,id,p,wig),stance=portraitStances[look.body];
-  return `<g transform="${stance.figure}" filter="url(#${id}-figure-shadow)">${parts.body}${garmentVolume(look.body,id,p)}<g transform="${stance.head}">${parts.back}${portraitEars(look.body,id,p)}<g filter="url(#${id}-head-shadow)">${parts.head}</g>${faceVolume(parts.head,id,p,look.body)}${parts.hair}${hairDetail(look.body,id,wig)}${parts.features}${beardDetail(look.body,id)}${object(look.hat,'hat',id)}${object(look.face,'face',id)}</g>${portraitHands(look.body,id,p)}</g>
+  return `<g transform="${stance.figure}" filter="url(#${id}-figure-shadow)">${parts.body}${garmentVolume(look.body,id,p)}<g transform="${stance.head}" data-head-assembly><g class="scholar-motion scholar-head">${parts.back}${portraitEars(look.body,id,p)}<g filter="url(#${id}-head-shadow)">${parts.head}</g>${faceVolume(parts.head,id,p,look.body)}${parts.hair}${parts.features}${beardDetail(look.body,id)}${object(look.hat,'hat',id)}${object(look.face,'face',id)}</g></g>${portraitHands(look.body,id,p)}</g>
     ${look.tool!=='tool-none'?`<g transform="translate(-20 160) scale(.49)">${object(look.tool,'tool',id)}</g>`:''}
     ${look.pen!=='pen-none'?`<g transform="translate(202 139) scale(.48)">${object(look.pen,'pen',id)}</g>`:''}
     ${look.invention!=='invention-none'?`<g transform="translate(78 190) scale(.53)">${object(look.invention,'invention',id)}</g>`:''}`;
 }
 export function scholarPortrait(look,className=''){
   const id=`sc-${++serial}`,p=people[look.body],b=rooms[look.background];
-  return `<span class="player-avatar ${esc(className)}" role="img" aria-label="수학자 아바타 · ${p.name}"><svg viewBox="0 0 320 320" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${defs(id,p,b)}<g clip-path="url(#${id}-clip)">${backdrop(look.background,id)}${portrait(look,id,p)}<rect x=".75" y=".75" width="318.5" height="318.5" rx="24" fill="none" stroke="${b.accent}" stroke-opacity=".25" stroke-width="1.5"/></g></svg></span>`;
+  return `<span class="player-avatar scholar-avatar ${esc(className)}" data-scholar="${look.body}" style="${portraitMotionStyle(look.body,serial)}" role="img" aria-label="수학자 아바타 · ${p.name}"><svg viewBox="0 0 320 320" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${defs(id,p,b)}<g clip-path="url(#${id}-clip)">${backdrop(look.background,id)}${portrait(look,id,p)}<rect x=".75" y=".75" width="318.5" height="318.5" rx="24" fill="none" stroke="${b.accent}" stroke-opacity=".25" stroke-width="1.5"/></g></svg></span>`;
 }
 export function scholarProduct(item,look,className=''){
   const id=`sc-${++serial}`,p=people[look.body],b=rooms[look.background];let drawing;

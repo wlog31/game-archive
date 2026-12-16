@@ -1,3 +1,4 @@
+import {avatarMotionEnabled,reducedAvatarMotion,setAvatarMotion} from './avatar-motion.js';
 import {avatarItems,avatarSlots,avatarMarkup,avatarItemMarkup} from './avatar.js';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const seriesLabels={CORE:'기본 컬렉션',TECH:'연구 도구',SIGNATURE:'소장품'};
@@ -40,7 +41,7 @@ export async function mountShop({root,user,api,auth,toast,onProfile}) {
 
   function draw(focus='') {
     if(!root.isConnected)return;
-    const items=avatarItems.filter(i=>i.slot===slot&&(!ownedOnly||profile.owned.includes(i.id)));
+    const items=avatarItems.filter(i=>i.slot===slot&&(!ownedOnly||profile.owned.includes(i.id))),reduced=reducedAvatarMotion();
     const fitting=Object.keys(profile.equipped).some(key=>look[key]!==profile.equipped[key]);
     const detail=selected||avatarItems.find(i=>i.id===look.body);
     const changes=Object.entries(look).filter(([key,id])=>profile.equipped[key]!==id);
@@ -61,7 +62,7 @@ export async function mountShop({root,user,api,auth,toast,onProfile}) {
         <section class="shop-collection" aria-label="아바타 아이템">
           <div class="shop-tabs" role="group" aria-label="아이템 목록"><button data-owned="false" class="${ownedOnly?'':'selected'}" aria-pressed="${!ownedOnly}">컬렉션 <small>${avatarItems.length}</small></button><button data-owned="true" class="${ownedOnly?'selected':''}" aria-pressed="${ownedOnly}">내 소장품 <small>${profile.owned.length}</small></button><span class="collection-index">EST. PLAYROOM</span></div>
           <div class="shop-categories" role="group" aria-label="아이템 종류">${Object.entries(avatarSlots).map(([key,label])=>`<button data-slot="${key}" class="${slot===key?'selected':''}" aria-pressed="${slot===key}">${icon(key)}${label}</button>`).join('')}</div>
-          <div class="collection-heading"><div><h2>${avatarSlots[slot]}</h2><span>${String(items.length).padStart(2,'0')} PIECES</span></div><p class="shop-hint" role="status" aria-live="polite">${busy?'저장 중…':'선택해서 조합해 보세요.'}</p></div>
+          <div class="collection-heading"><div><h2>${avatarSlots[slot]}</h2><span>${String(items.length).padStart(2,'0')} PIECES</span></div><button class="avatar-motion-toggle" data-motion aria-label="아바타 움직임" aria-pressed="${avatarMotionEnabled()&&!reduced}" ${reduced?'disabled title="시스템의 움직임 줄이기 설정을 따릅니다."':''}>${reduced?'움직임 줄이기 적용 중':avatarMotionEnabled()?'움직임 켜짐':'움직임 꺼짐'}</button><p class="shop-hint" role="status" aria-live="polite">${busy?'저장 중…':'선택해서 조합해 보세요.'}</p></div>
           <div class="shop-grid">${items.map((item,index)=>{
             const owned=profile.owned.includes(item.id),wearing=profile.equipped[slot]===item.id,previewed=look[slot]===item.id;
             return `<article class="shop-item ${previewed?'previewed':''} ${wearing?'equipped':''}">
@@ -77,6 +78,7 @@ export async function mountShop({root,user,api,auth,toast,onProfile}) {
         </section>
       </div>`;
 
+    root.querySelector('[data-motion]').onclick=()=>{setAvatarMotion(!avatarMotionEnabled());draw('[data-motion]');};
     root.querySelectorAll('[data-owned]').forEach(b=>b.onclick=()=>{ownedOnly=b.dataset.owned==='true';draw(`[data-owned="${ownedOnly}"]`);});
     root.querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>{slot=b.dataset.slot;draw(`[data-slot="${slot}"]`);});
     root.querySelectorAll('[data-loadout]').forEach(b=>b.onclick=()=>{slot=b.dataset.loadout;selected=avatarItems.find(i=>i.id===look[slot]);draw(`[data-loadout="${slot}"]`);});
