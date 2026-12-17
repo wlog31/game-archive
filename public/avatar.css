@@ -1,19 +1,15 @@
 .player-avatar,.product-art{display:inline-flex;width:40px;height:40px;vertical-align:middle;flex-shrink:0;line-height:0}
 .player-avatar svg,.product-art svg{display:block;width:100%;height:100%}
-.scholar-motion,.scholar-eye-open{transform-box:view-box}
-.scholar-head{transform-origin:160px 193px;animation:scholar-head-idle var(--head-period) ease-in-out var(--motion-phase) infinite}
-.scholar-gesture{animation:scholar-hand-idle var(--gesture-period) ease-in-out var(--motion-phase) infinite}
-.scholar-folded{transform-origin:160px 290px;animation:scholar-folded-idle var(--gesture-period) ease-in-out var(--motion-phase) infinite}
-.scholar-eye-open{animation:scholar-blink var(--blink-period) linear var(--motion-phase) infinite}
+.scholar-motion{transform-box:view-box}
+.scholar-head{transform-origin:160px 226px;animation:scholar-head-idle var(--head-period) ease-in-out var(--motion-phase) infinite}
+.scholar-gesture{transform-origin:var(--arm-pivot) 264px;animation:scholar-hand-idle var(--gesture-period) ease-in-out var(--motion-phase) infinite}
 .scholar-eye-closed{opacity:0;animation:scholar-lid var(--blink-period) linear var(--motion-phase) infinite}
-@keyframes scholar-blink{0%,46%,50%,100%{transform:scaleY(1)}47.2%,48.5%{transform:scaleY(.025)}}
-@keyframes scholar-lid{0%,46.5%,49.5%,100%{opacity:0}47.2%,48.5%{opacity:1}}
-@keyframes scholar-head-idle{0%,24%,70%,100%{transform:rotate(0)}43%,51%{transform:rotate(var(--head-tilt))}82%,87%{transform:rotate(calc(var(--head-tilt) * -.55))}}
+@keyframes scholar-lid{0%,46.6%,49.2%,100%{opacity:0}47.2%,48.6%{opacity:1}}
+@keyframes scholar-head-idle{0%,24%,70%,100%{transform:rotate(0)}43%,51%{transform:translateY(1px) rotate(var(--head-tilt))}82%,87%{transform:rotate(calc(var(--head-tilt) * -.55))}}
 @keyframes scholar-hand-idle{0%,30%,74%,100%{transform:rotate(0)}44%,56%{transform:rotate(var(--gesture-tilt))}}
-@keyframes scholar-folded-idle{0%,100%{transform:translateY(0)}50%{transform:translateY(-.55px)}}
-:root[data-avatar-motion="off"] .scholar-motion,:root[data-avatar-motion="off"] .scholar-eye-open,:root[data-avatar-motion="off"] .scholar-eye-closed{animation:none;transform:none}
+:root[data-avatar-motion="off"] .scholar-motion,:root[data-avatar-motion="off"] .scholar-eye-closed{animation:none;transform:none}
 :root[data-avatar-motion="off"] .scholar-eye-closed{opacity:0}
-@media(prefers-reduced-motion:reduce){.scholar-motion,.scholar-eye-open,.scholar-eye-closed{animation:none!important;transform:none!important}.scholar-eye-closed{opacity:0!important}}
+@media(prefers-reduced-motion:reduce){.scholar-motion,.scholar-eye-closed{animation:none!important;transform:none!important}.scholar-eye-closed{opacity:0!important}}
 .user-chip .player-avatar{width:36px;height:36px}
 .seat-identity>.player-avatar{width:72px;height:72px}
 .hud-players .player-avatar{width:34px;height:34px}

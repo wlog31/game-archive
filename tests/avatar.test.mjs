@@ -1,19 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {existsSync} from 'node:fs';
 import {avatarItems,defaultAvatar,normalizeAvatar,avatarMarkup,avatarItemMarkup} from '../public/avatar.js';
+import {itemBounds} from '../public/avatar-renders.js';
 
-test('each scholar has two complete hands with one thumb and four distinct fingers',()=>{
-  for(const body of avatarItems.filter(i=>i.slot==='body')){
-    const markup=avatarMarkup({...defaultAvatar,body:body.id});
-    const hands=[...markup.matchAll(/<g class="scholar-hand"[\s\S]*?<\/g>/g)].map(m=>m[0]);
-    assert.equal(hands.length,2,`${body.name}: two hands`);
-    for(const hand of hands){
-      assert.deepEqual([...hand.matchAll(/data-digit="([^"]+)"/g)].map(m=>m[1]).sort(),['index','little','middle','ring','thumb']);
-      assert.equal([...hand.matchAll(/data-palm\b/g)].length,1);
-      assert.doesNotMatch(hand,/NaN|Infinity|undefined/);
-    }
-    assert.equal([...markup.matchAll(/class="scholar-eye-open"/g)].length,2);
-    assert.equal([...markup.matchAll(/class="scholar-eye-closed"/g)].length,2);
+const images=markup=>[...markup.matchAll(/href="\/avatars\/([^"?]+)\?v=[0-9a-f]{10}"/g)].map(m=>m[1]);
+
+test('every look is stacked from 3D renders that exist on disk, in body, head, glasses, arm order',()=>{
+  const bodies=avatarItems.filter(i=>i.slot==='body'),hats=avatarItems.filter(i=>i.slot==='hat'),faces=avatarItems.filter(i=>i.slot==='face');
+  for(const body of bodies)for(const hat of hats)for(const face of faces){
+    const markup=avatarMarkup({...defaultAvatar,body:body.id,hat:hat.id,face:face.id}),files=images(markup);
+    for(const file of files)assert.ok(existsSync(new URL(`../public/avatars/${file}`,import.meta.url)),`missing render ${file}`);
+    const layers=[...markup.matchAll(/data-layer="(\w+)"/g)].map(m=>m[1]);
+    assert.equal(layers.length,files.length);
+    assert.deepEqual(layers,['body','head',...(body.id==='body-umber'?[]:['blink']),...(face.id==='face-none'?[]:['glasses']),...(body.id==='body-ink'?[]:['arm'])]);
+  }
+});
+
+test('every paid wearable, tool and invention has a measured 3D product render',()=>{
+  for(const item of avatarItems.filter(i=>i.price&&!['body','background'].includes(i.slot))){
+    const [x,y,width,height]=itemBounds[item.id];
+    assert.ok(x>0&&y>0&&width>.1&&height>.1&&x+width<1&&y+height<1,`${item.name} is cropped`);
+    assert.deepEqual(images(avatarItemMarkup(item)),[`items/${item.id}.webp`]);
+    assert.ok(existsSync(new URL(`../public/avatars/items/${item.id}.webp`,import.meta.url)));
   }
 });
 

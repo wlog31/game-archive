@@ -9,7 +9,7 @@ const categoryIcons={
   background:'M4 20V9a8 8 0 0 1 16 0v11M8 20V9a4 4 0 0 1 8 0v11M2 21h20',
   tool:'M12 3v6M9 6a3 3 0 1 0 6 0 3 3 0 0 0-6 0m2 3-7 13m9-13 7 13M7 16h10',
   pen:'M6 21 18 3q5 7-4 12l-8 6m2-8 5 1m-2-5 5 1M5 22l3-7',
-  invention:'M4 20h16M8 17h8M12 4v13m-8-8h16M7 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4m11-3a2 2 0 1 0 0 4 2 2 0 0 0 0-4M10 4a2 2 0 1 0 4 0 2 2 0 0 0-4',
+  invention:'M4 20h16M8 17h8M12 4v13m-8-8h16M7 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4m11-3a2 2 0 1 0 0 4 2 2 0 0 0 0-4M10 4a2 2 0 1 0 4 0 2 2 0 0 0-4 0',
 };
 const icon=slot=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round" aria-hidden="true"><path d="${categoryIcons[slot]}"/></svg>`;
 
