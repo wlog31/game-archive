@@ -1,6 +1,7 @@
 import {avatarMarkup} from './avatar.js';
 import {mountShop} from './shop.js';
 import {mountOnline} from './online.js';
+import {startSocial,refreshLobby} from './social.js';
 import {mountBroadcast} from './broadcast.js';
 import {mountAdmin} from './admin.js';
 import {art,palette} from './art.js';
@@ -146,7 +147,7 @@ function render(){
  online?.dispose();online=null;
  const hash=location.hash.slice(1)||'lobby',parts=hash.split('/');view=parts[0];
  if(user?.role==='broadcast'&&view!=='broadcast'){const invited=view==='room'&&/^[A-Za-z2-9]{6}$/.test(parts[1]||'')?parts[1].toUpperCase():null;history.replaceState(null,'','#broadcast'+(invited?'/'+invited:''));view='broadcast';parts.splice(0,parts.length,'broadcast',...(invited?[invited]:[]));lastHash=location.hash;}
- shell();if(user&&user.role!=='broadcast'&&view!=='shop')void refreshProfile();
+ shell();refreshLobby();if(user&&user.role!=='broadcast'&&view!=='shop')void refreshProfile();
  if(view==='online'||view==='room'){online=mountOnline({root:document.querySelector('#content'),api,user,catalog,toast,auth:()=>auth(),onFinished:refreshProfile,gameId:view==='online'?parts[1]:null,code:view==='room'?parts[1]:null});}
  else if(view==='broadcast'){online=mountBroadcast({root:document.querySelector('#content'),api,user,catalog,toast,auth:()=>auth(),code:parts[1]});}
  else if(view==='game'){const g=catalog.find(g=>g.id===parts[1]);if(g)readyRoom(g);else location.hash='lobby';}
@@ -164,3 +165,5 @@ window.addEventListener('hashchange',()=>{
 window.addEventListener('beforeunload',e=>{if(active?.phase==='playing' || active?.phase==='starting' || active?.phase==='finished'&&active.match&&!active.saved){e.preventDefault();e.returnValue='';}});
 try{[catalog,{user}]=await Promise.all([fetch('/catalog.json').then(r=>r.json()),api('me')]);}catch(e){toast(e.message);}
 const order=['black-white','ultimate-ttt','dots-boxes','cant-stop','codenames','hidden-square','battleship','lights-out','code-breaker','coord-baseball','graph-territory','function-blackbox','money-bug','potion-lab','equation-balance','coin-sim','dice-sim','event-sim'];catalog.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));render();
+
+startSocial({api,getUser:()=>user,catalog,toast,canJoin:()=>!['playing','starting'].includes(active?.phase)&&!(active?.phase==='finished'&&active.match&&!active.saved)&&!online?.isPlaying()});

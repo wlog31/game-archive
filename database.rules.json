@@ -23,6 +23,11 @@
           "row/guest_id",
           "row/status"
         ]
+      },
+      "invitations": {
+        ".indexOn": [
+          "recipient_id"
+        ]
       }
     }
   }

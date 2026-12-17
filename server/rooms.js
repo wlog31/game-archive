@@ -1,5 +1,6 @@
 import {randomUUID,randomInt} from 'node:crypto';
 import {store} from './store.js';
+import {handleSocial} from './social.js';
 import {rateKey} from './security.js';
 import {profileAvatars} from './economy.js';
 import {onlineGames,gameOptions,startGame,moveGame,gameView,broadcastView,whoseTurn,pack,unpack} from './online-games.js';
@@ -38,8 +39,9 @@ async function timeout(room){
   state.winner=turn===null?-1:1-turn;state.reason='시간 초과';
   return commit(room,{...room,status:'finished',deadline_at:null},state,true);
 }
-export async function handleRooms({path,method,input,url,user,req}) {
+export async function handleRooms({path,method,input,url,user,req,session}) {
   if(user.role==='broadcast')fail(403,'중계 전용 계정은 경기에 참가하거나 조작할 수 없습니다. 중계실을 이용해 주세요.');
+  if(['/api/rooms/lobby','/api/rooms/invitations','/api/rooms/invitations/respond'].includes(path))return handleSocial({path,method,input,user,req,session});
   if(path==='/api/rooms' && method==='GET') {
     const [hosted,joined,party]=await Promise.all([store.list('rooms',{host_id:user.id}),store.list('rooms',{guest_id:user.id}),joinedTraitorRooms(user.id)]);
     return {rooms:[...new Map([...hosted,...joined,...party].map(r=>[r.code,r])).values()].filter(r=>r.status!=='closed'&&Date.parse(r.expires_at)>Date.now()).sort((a,b)=>b.updated_at.localeCompare(a.updated_at)).slice(0,12).map(r=>({code:r.code,game:r.game,status:r.status,names:JSON.parse(r.names)}))};
@@ -58,7 +60,7 @@ export async function handleRooms({path,method,input,url,user,req}) {
   let room=await store.get('rooms',{code:match[1]});
   if(!room)fail(404,'방을 찾을 수 없습니다.');
   if(Date.parse(room.expires_at)<=Date.now())fail(410,'유효 기간이 지난 방입니다. 새 방을 만들어 주세요.');
-  if(room.game==='traitor')return handleTraitorRoom(room,{method,input,url,user,req});
+  if(room.game==='traitor')return handleTraitorRoom(room,{method,input,url,user,req,session});
   let seat=playerSeat(room,user);
   if(method==='POST' && input.type==='join') {
     if(seat>=0)return {room:await projection(await timeout(room),user)};
@@ -69,7 +71,7 @@ export async function handleRooms({path,method,input,url,user,req}) {
     room=await commit(room,{...room,guest_id:user.id,names:JSON.stringify(names),host_ready:0,guest_ready:0},null);
     return {room:await projection(room,user)};
   }
-  if(seat<0)fail(403,'방 코드로 먼저 입장해 주세요.');
+  if(seat<0)fail(403,'방 목록에서 도전하거나 초대장을 수락해 주세요.');
   if(method==='GET') {
     room=await timeout(room);
     // A revision-only response avoids repeatedly transferring the whole game board.

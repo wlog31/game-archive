@@ -50,7 +50,7 @@ export async function handler(req, res) {
       return send({user:publicUser(account)});
     }
     if (path === '/api/logout' && req.method === 'POST') {
-      if (session) await store.remove('sessions',{id:session.id});
+      if (session) {await store.remove('sessions',{id:session.id});await store.remove('presence',{id:session.id});}
       res.setHeader('Set-Cookie','arcade_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'); return send({ok:true});
     }
     requireUser();
@@ -67,7 +67,7 @@ export async function handler(req, res) {
     }
     if(path==='/api/broadcast/rooms'||path.startsWith('/api/broadcast/rooms/'))return send(await handleBroadcast({path,method:req.method,url,user}));
     if(user.role==='broadcast' && path.startsWith('/api/matches'))fail(403,'중계 전용 계정은 경기를 기록할 수 없습니다.');
-    if(path==='/api/rooms' || path.startsWith('/api/rooms/'))return send(await handleRooms({path,method:req.method,input,url,user,req}));
+    if(path==='/api/rooms' || path.startsWith('/api/rooms/'))return send(await handleRooms({path,method:req.method,input,url,user,req,session}));
     if (path === '/api/matches' && req.method === 'POST') {
       if (!await store.limit(rateKey(req,'match'),120)) fail(429,'경기 요청이 많습니다. 잠시 후 다시 시도해 주세요.');
       if (!games.has(input.game) || !['ai','duel','record'].includes(input.mode)) fail(400,'지원하지 않는 경기입니다.');

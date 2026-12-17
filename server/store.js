@@ -13,6 +13,8 @@ async function sqlite() {
     CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY,user_id TEXT NOT NULL,expires_at TEXT NOT NULL,purpose TEXT NOT NULL DEFAULT 'login');
     CREATE TABLE IF NOT EXISTS matches(id TEXT PRIMARY KEY,game TEXT NOT NULL,mode TEXT NOT NULL,player1 TEXT NOT NULL,player2 TEXT,status TEXT NOT NULL,outcome TEXT,score REAL,created_at TEXT NOT NULL,finished_at TEXT,settings TEXT);
     CREATE TABLE IF NOT EXISTS rate_limits(id TEXT PRIMARY KEY,count INTEGER NOT NULL,expires_at TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS presence(id TEXT PRIMARY KEY,user_id TEXT NOT NULL,expires_at TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS invitations(id TEXT PRIMARY KEY,room_code TEXT NOT NULL,sender_id TEXT NOT NULL,recipient_id TEXT NOT NULL,status TEXT NOT NULL,expires_at TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS profiles(id TEXT PRIMARY KEY,state TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS rooms(id TEXT PRIMARY KEY,code TEXT UNIQUE NOT NULL,game TEXT NOT NULL,host_id TEXT NOT NULL,guest_id TEXT,names TEXT NOT NULL,options TEXT NOT NULL,avatars TEXT NOT NULL,host_ready INTEGER NOT NULL,guest_ready INTEGER NOT NULL,status TEXT NOT NULL,version INTEGER NOT NULL,state TEXT,match_id TEXT,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,expires_at TEXT NOT NULL,deadline_at TEXT);
     CREATE INDEX IF NOT EXISTS rooms_host ON rooms(host_id);
@@ -20,7 +22,7 @@ async function sqlite() {
   if (!local.prepare('PRAGMA table_info(sessions)').all().some(column=>column.name==='purpose')) local.exec("ALTER TABLE sessions ADD COLUMN purpose TEXT NOT NULL DEFAULT 'login'");
   return local;
 }
-const tables = new Set(['users', 'sessions', 'matches', 'rate_limits', 'rooms','profiles']);
+const tables = new Set(['users', 'sessions', 'matches', 'rate_limits', 'rooms','profiles','presence','invitations']);
 function guard(table) { if (!tables.has(table)) throw new Error('Invalid table'); if(process.env.VERCEL&&!firebaseEnabled())throw Object.assign(new Error('Firebase 서버 환경 변수를 설정해 주세요.'),{status:503}); }
 export const store = {
   async mutateProfile(id,change) {

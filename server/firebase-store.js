@@ -52,6 +52,8 @@ async function transaction(path, change) {
 }
 const nullable = {sessions:[],users:[],matches:['player2','outcome','score','finished_at','settings'],rooms:['guest_id','state','match_id','deadline_at']};
 const required = {
+  presence:['id','user_id','expires_at'],
+  invitations:['id','room_code','sender_id','recipient_id','status','expires_at'],
   profiles:['id','state'],
   users:['id','nickname','nickname_key','password_hash','role','status','created_at'],
   sessions:['id','user_id','expires_at'],matches:['id','game','mode','player1','status','created_at'],
