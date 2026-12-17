@@ -3,6 +3,7 @@ import { CATALOG, createGame, transition, isFinished } from './engine.js';
 import { EXITS, FIXED_WALLS, SLOTS, TICK_MS, canEscape } from './board.js';
 
 export const meta = {
+  category: 'record',
   id: "money-bug",
   subject: "common1",
   type: "games",

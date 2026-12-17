@@ -2,6 +2,7 @@ import { practice, report } from "../../runtime.js";
 import { renderMultiSeriesChart } from "./chart.js";
 
 export const meta = {
+  category: 'simulation',
   id: "dice-sim",
   subject: "probability",
   type: "simulations",

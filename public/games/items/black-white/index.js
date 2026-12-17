@@ -5,7 +5,7 @@ import { chooseTile, winProbability } from "./ai.js";
 
 export const meta = {
   id: "black-white",
-  category: "arcade",
+  category: 'duel',
   type: "games",
   title: "흑과 백",
   summary: "0~8 타일을 한 장씩 겨루며 상대 타일의 색과 승패만으로 숫자를 추론하는 심리·확률 게임입니다.",

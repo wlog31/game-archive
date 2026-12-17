@@ -6,7 +6,8 @@ const items=await readdir('public/games/items');
 const catalog=[];
 for(const id of items) {
  const {meta}=await import(pathToFileURL(resolve(`public/games/items/${id}/index.js`)));
- catalog.push({id,title:meta.title,summary:meta.summary,mark:meta.mark,type:meta.type,category:meta.category || 'math'});
+ if(!['simulation','duel','party','record'].includes(meta.category))throw new Error(`${id}: 게임 카테고리를 지정해 주세요.`);
+ catalog.push({id,title:meta.title,summary:meta.summary,mark:meta.mark,type:meta.type,category:meta.category});
 }
 await writeFile('public/catalog.json',JSON.stringify(catalog,null,2)+'\n');
 async function check(dir) {

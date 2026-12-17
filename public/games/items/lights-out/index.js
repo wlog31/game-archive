@@ -6,7 +6,7 @@ import {
 
 export const meta = {
   id: "lights-out",
-  category: "arcade",
+  category: 'record',
   type: "games",
   title: "라이츠 아웃",
   summary: "칸을 누르면 그 칸과 상하좌우 전구가 함께 반전됩니다. 최소 횟수로 모든 불을 꺼 보세요. XOR로 움직이는 퍼즐.",

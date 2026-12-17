@@ -4,7 +4,7 @@ import { chooseMove } from "./ai.js";
 
 export const meta = {
   id: "dots-boxes",
-  category: "arcade",
+  category: 'duel',
   type: "games",
   title: "도트 앤 박스",
   summary: "점과 점을 번갈아 이어 네모 상자를 완성하는 전략 게임. 네 번째 변을 그으면 상자를 차지하고 한 번 더 긋습니다.",

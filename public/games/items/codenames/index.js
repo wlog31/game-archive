@@ -2,7 +2,7 @@ import {report} from '../../runtime.js';
 import {createGame, giveClue, guess, endTurn, remaining, LABELS} from './engine.js';
 
 export const meta = {
-  id: 'codenames', title: '코드네임', category: 'arcade', type: 'games', mark: '▤',
+  id: 'codenames', title: '코드네임', category: 'party', type: 'games', mark: '▤',
   summary: '한 단어의 힌트로 우리 팀 비밀 요원을 찾아라! 암살자를 피해 25장의 단어를 추리하는 두 팀의 연상 게임. 한 기기에서 4명 이상 함께 즐깁니다.'
 };
 const esc = text => String(text).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

@@ -1,5 +1,6 @@
 import { practice, report } from "../../runtime.js";
 export const meta = {
+  category: 'record',
   id: "equation-balance",
   subject: "common1",
   type: "games",

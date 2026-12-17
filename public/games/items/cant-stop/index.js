@@ -4,7 +4,7 @@ import { chooseOption, shouldStop } from "./ai.js";
 
 export const meta = {
   id: "cant-stop",
-  category: "arcade",
+  category: 'duel',
   type: "games",
   title: "캔트 스탑",
   summary: "주사위 4개를 두 쌍으로 묶어 2~12번 등반로를 오르는 운 시험 게임. 더 굴릴까, 멈출까? 정상 3곳을 먼저 차지하면 승리합니다.",

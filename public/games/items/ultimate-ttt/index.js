@@ -4,7 +4,7 @@ import { chooseMove } from "./ai.js";
 
 export const meta = {
   id: "ultimate-ttt",
-  category: "arcade",
+  category: 'duel',
   type: "games",
   title: "얼티밋 틱택토",
   summary: "3×3 큰 판 안의 작은 틱택토 판 9개. 작은 판 하나에서 먼저 세 칸을 이으면 승리합니다. 내가 둔 칸의 위치가 상대가 둘 판을 정합니다.",

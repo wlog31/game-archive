@@ -4,7 +4,7 @@ import { chooseMove } from "./ai.js";
 
 export const meta = {
   id: "graph-territory",
-  category: "arcade",
+  category: 'duel',
   type: "games",
   title: "함수 그래프 땅따먹기",
   summary: "좌표평면 위 목표 점을 지나도록 계수와 상수를 정해 그래프를 그리는 땅따먹기 게임. 장애물은 피하고, 상대 그래프와 만나면 보너스! 일차·이차·지수·로그·삼각함수 단원을 고를 수 있습니다.",

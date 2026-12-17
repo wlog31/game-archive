@@ -4,7 +4,7 @@ import { chooseMove } from "./ai.js";
 
 export const meta = {
   id: "hidden-square",
-  category: "arcade",
+  category: 'duel',
   type: "games",
   title: "피타고라스 사각형 만들기",
   summary: "격자점 위에 번갈아 돌을 놓아 정사각형의 네 꼭짓점을 먼저 완성하는 게임. 기울어진 정사각형도 인정되니 두 점 사이의 거리와 수직 조건을 끊임없이 살펴야 합니다.",

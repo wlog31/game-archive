@@ -6,7 +6,7 @@ import {
 
 export const meta = {
   id: "code-breaker",
-  category: "arcade",
+  category: 'duel',
   type: "games",
   title: "코드 브레이커",
   summary: "숨겨진 색 코드를 검정·흰 키 핀 힌트만으로 추리합니다. 혼자, 컴퓨터와, 친구와 동시에 출제하고 번갈아 추측하는 코드 브레이킹 게임.",

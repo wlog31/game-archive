@@ -6,7 +6,7 @@ import {
 
 export const meta = {
   id: "battleship",
-  category: "arcade",
+  category: 'duel',
   type: "games",
   title: "좌표 해전",
   summary: "좌표·극좌표 포격, 함수 그래프 레이저, 연립부등식 탐지기를 활용해 각자 10번 안에 더 많은 배 칸을 맞히면 이기는 좌표 해전.",

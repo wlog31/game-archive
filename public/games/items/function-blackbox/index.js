@@ -6,7 +6,7 @@ import {
 
 export const meta = {
   id: "function-blackbox",
-  category: "arcade",
+  category: 'duel',
   type: "games",
   title: "함수 블랙박스",
   summary: "숨은 다항식 f(x)에 x를 넣으면 f(x)만 나옵니다. 가장 적은 질문으로 식을 정확히 맞혀 보세요. 계차와 나머지 정리로 추리하는 수식 추론 배틀.",

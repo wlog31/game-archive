@@ -6,7 +6,7 @@ import {
 
 export const meta = {
   id: "coord-baseball",
-  category: "math",
+  category: 'duel',
   type: "games",
   title: "좌표 야구",
   summary: "숨겨진 점의 좌표를 스트라이크·볼·아웃 판정만으로 추리하는 숫자 야구. 평면 (x, y)와 공간 (x, y, z)에서 남은 후보 점을 그래프로 보며 맞힙니다.",

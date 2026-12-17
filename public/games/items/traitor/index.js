@@ -1,4 +1,4 @@
-export const meta={id:'traitor',title:'배신자의 작전',category:'arcade',type:'games',mark:'◈',summary:'5~6명이 각자 기기로 참여하는 배신자 추리 게임. 말로 토론하고, 팀을 승인하고, 비밀 임무를 수행하세요. 탈락 없이 끝까지 함께합니다.'};
+export const meta={id:'traitor',title:'배신자의 작전',category: 'party',type:'games',mark:'◈',summary:'5~6명이 각자 기기로 참여하는 배신자 추리 게임. 말로 토론하고, 팀을 승인하고, 비밀 임무를 수행하세요. 탈락 없이 끝까지 함께합니다.'};
 export function render(){return `<details class="traitor-rules"><summary>배신자의 작전 게임 규칙</summary>
 <p>각자 기기에서 승인된 자기 계정으로 로그인해 같은 방에 입장합니다. 5~6명이 모두 준비하면 시작합니다. 진행자와 탈락자는 없습니다.</p>
 <ol><li>배신자는 항상 2명이며 서로를 압니다. 나머지는 요원입니다. 자기 역할을 확인할 때 옆 사람에게 화면을 보여 주지 마세요.</li>

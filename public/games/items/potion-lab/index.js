@@ -1,5 +1,6 @@
 import { practice, report } from "../../runtime.js";
 export const meta = {
+  category: 'record',
   id: "potion-lab",
   subject: "probability",
   type: "games",

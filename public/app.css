@@ -11,3 +11,6 @@
 
 
 @media(max-width:620px){.account-actions{flex-shrink:0;gap:10px}.account-actions .text-button{white-space:nowrap}.topbar{gap:12px}.breadcrumb{min-width:0;overflow:hidden}.user-chip{max-width:175px;overflow:hidden;white-space:nowrap}}
+
+/* Game category filters */
+.filters{flex-wrap:wrap}.filter{white-space:nowrap}.filter-count{margin-left:4px;font-size:.8em;opacity:.7;font-variant-numeric:tabular-nums}

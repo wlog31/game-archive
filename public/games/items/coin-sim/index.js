@@ -2,6 +2,7 @@ import { practice, report } from "../../runtime.js";
 import { renderSingleSeriesChart } from "./chart.js";
 
 export const meta = {
+  category: 'simulation',
   id: "coin-sim",
   subject: "probability",
   type: "simulations",
