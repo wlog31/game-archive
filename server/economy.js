@@ -6,6 +6,7 @@ export function matchReward(match,userId) {
   if(match.status!=='finished')return 0;
   let settings;try{settings=JSON.parse(match.settings||'{}')||{};}catch{return 0;}
   if(match.game==='traitor')return settings.online&&settings.rewardWinners?.includes(userId)?30:0;
+  if(match.game==='splendor')return settings.online&&settings.results?.some(r=>r.id===userId&&r.outcome==='win')?30:0;
   if(match.mode==='duel'&&settings.online&&match.player2&&match.player1!==match.player2)
     return (match.player1===userId&&match.outcome==='win'||match.player2===userId&&match.outcome==='loss')?30:0;
   if(match.mode!=='ai'||match.player1!==userId||match.outcome!=='win'||!aiGames.has(match.game))return 0;

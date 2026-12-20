@@ -1,84 +1,41 @@
-import test from "node:test";
-import assert from "node:assert/strict";
-import { HEIGHTS, SUM_CHANCE, bustChance, choose, createGame, optionsFor, pass, roll, stop } from "./engine.js";
-import { chooseOption, shouldStop } from "./ai.js";
-
-const sumsOf = (options) => options.map((o) => o.sums.join("+")).sort();
-
-test("heights and sum probabilities", () => {
-  assert.deepEqual(HEIGHTS.slice(2), [3, 5, 7, 9, 11, 13, 11, 9, 7, 5, 3]);
-  assert.ok(Math.abs(SUM_CHANCE[7] - 0.644) < 0.001);
-  assert.ok(Math.abs(SUM_CHANCE[2] - 0.132) < 0.001);
-  assert.equal(SUM_CHANCE[3], SUM_CHANCE[11]);
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as e from './engine.js';
+import {computerAction,bestRescue,expectedTurnValue} from './ai.js';
+test('expressions use exactly three distinct dice positions and reject invalid choices',()=>{
+ let g=e.selectRoute(e.createGame(),2);assert.equal(g.target,7);assert.equal(e.roll(g,[1,2,3,5]).phase,'roll');
+ g=e.roll(g,[1,2,3,5,6]);assert.equal(g.phase,'choose');
+ assert.ok(g.options.some(o=>o.values.join(',')==='3,6,2'));
+ for(const o of g.options){assert.equal(new Set(o.indices).size,3);assert.equal(o.values[0]+o.values[1]-o.values[2],7);}
+ assert.equal(e.choose(g,-1),g);const next=e.choose(g,0);assert.equal(next.fuel,1);assert.equal(next.target,8);
+ const bank=e.stop(next);assert.equal(bank.players[0].score,3);assert.equal(bank.turn,1);assert.equal(bank.players[0].turns,1);
 });
-
-test("three pairings give both sums when runners are free", () => {
-  const game = createGame();
-  // 1,3,4,6 → (4,10) (5,9) (7,7)
-  assert.deepEqual(sumsOf(optionsFor(game, [1, 3, 4, 6])), ["4+10", "5+9", "7+7"]);
+test('bust and rescue consume only current fuel and a finite shared supply budget',()=>{
+ let g=e.selectRoute(e.createGame(),3);g.fuel=2;g.players[0].score=10;g=e.roll(g,[1,1,1,1,1]);assert.equal(g.phase,'bust');
+ assert.equal(e.rescue(g,9,6),g);g=e.rescue(g,0,6);assert.equal(g.players[0].supplies,1);assert.equal(g.phase,'bust');
+ g=e.rescue(g,1,4);assert.equal(g.phase,'choose');assert.equal(g.players[0].supplies,0);
+ g=e.choose(g,0);g=e.roll(g,[1,1,1,1,1]);assert.equal(e.rescue(g,0,6),g);g=e.pass(g);
+ assert.equal(g.players[0].score,10);assert.equal(g.fuel,0);
 });
-
-test("with three runners placed only those columns can advance", () => {
-  let game = createGame();
-  game = choose(roll(game, [1, 3, 4, 6]), 0); // 4, 10
-  game = roll(game, [2, 3, 1, 1]); // (5,2) (3,4) (3,4)
-  const i = game.options.findIndex((o) => o.sums.length === 1 && o.sums[0] === 5);
-  assert.ok(i >= 0, "5 alone is an option when 5 and 2 cannot both be added");
-  game = choose(game, i);
-  assert.deepEqual(Object.keys(game.runners).map(Number).sort((a, b) => a - b), [4, 5, 10]);
-  // 남은 조합 (2,12) (7,7) 등은 쓸 수 없다 → 실패
-  const busted = roll(game, [1, 1, 6, 6]);
-  assert.equal(busted.phase, "bust");
-  const next = pass(busted);
-  assert.equal(next.turn, 1);
-  assert.deepEqual(next.runners, {});
-  assert.equal(next.markers[0][4], 0, "busted progress is lost");
+test('exact odds cover all 7776 ordered rolls, including impossible targets',()=>{
+ assert.equal(e.hitChance(12),0);assert.ok(e.hitChance(3)>e.hitChance(9));assert.ok(e.hitChance(9)>0);
 });
-
-test("stopping saves progress and claiming a summit blocks the column", () => {
-  let game = createGame();
-  for (let k = 0; k < 2; k += 1) { // 1,1,1,1은 2번을 두 칸씩 올린다(정상 3칸)
-    game = roll(game, [1, 1, 1, 1]);
-    game = choose(game, game.options.findIndex((o) => o.sums.includes(2)));
+test('all computer difficulties finish fair eight-turn games with valid actions',()=>{
+ let seed=19;const rng=()=>((seed=seed*16807%2147483647)/2147483647);
+ for(const level of ['easy','normal','hard']){
+  let g=e.createGame({first:1,players:[{name:'A',type:level},{name:'B',type:level}]}),steps=0;
+  while(g.winner===null&&steps++<500){
+   const a=computerAction(g,level,rng),next=a.type==='route'?e.selectRoute(g,a.index):a.type==='roll'?e.roll(g,e.rollDice(rng)):a.type==='choose'?e.choose(g,a.index):a.type==='rescue'?e.rescue(g,a.index,1+Math.floor(rng()*6)):a.type==='stop'?e.stop(g):e.pass(g);
+   assert.notEqual(next,g);g=next;
   }
-  assert.equal(game.runners[2], 3);
-  game = stop(game);
-  assert.equal(game.claimed[2], 0);
-  assert.equal(game.turn, 1);
-  assert.equal(optionsFor(game, [1, 1, 1, 1]).length, 0, "claimed column cannot be climbed");
+  assert.equal(g.phase,'over');assert.deepEqual(g.players.map(p=>p.turns),[8,8]);assert.equal(e.publicView(g).log,undefined);
+ }
 });
 
-test("third summit wins immediately", () => {
-  let game = createGame();
-  game = { ...game, claimed: game.claimed.map((v, c) => (c === 2 || c === 12 ? 0 : v)) };
-  game = { ...game, markers: game.markers.map((m, p) => (p === 0 ? m.map((v, c) => (c === 3 ? 4 : v)) : m)) };
-  game = roll(game, [1, 2, 1, 2]);
-  game = choose(game, game.options.findIndex((o) => o.sums.includes(3)));
-  assert.equal(game.winner, 0);
-  assert.equal(game.phase, "over");
-});
-
-test("bust chance is zero with no runners and positive with three", () => {
-  const game = createGame();
-  assert.equal(bustChance(game), 0);
-  const p = bustChance(game, { 2: 1, 3: 1, 12: 1 });
-  assert.ok(p > 0.4 && p < 0.6, `bust chance ${p}`);
-  assert.ok(bustChance(game, { 6: 1, 7: 1, 8: 1 }) < 0.1);
-});
-
-test("computer players finish a game", () => {
-  for (const level of ["easy", "normal", "hard"]) {
-    let seed = 7;
-    const rng = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-    let game = createGame({ players: [{ name: "A", type: level }, { name: "B", type: "normal" }] });
-    let steps = 0;
-    while (game.winner === null && steps < 20000) {
-      const type = game.players[game.turn].type;
-      if (game.phase === "bust") game = pass(game);
-      else if (game.phase === "choose") game = choose(game, chooseOption(game, type, rng));
-      else game = shouldStop(game, type, rng) ? stop(game) : roll(game, Array.from({ length: 4 }, () => 1 + Math.floor(rng() * 6)));
-      steps += 1;
-    }
-    assert.notEqual(game.winner, null, `${level} game finished`);
-  }
+test('hard difficulty compares routes and chooses a useful rescue even at zero fuel',()=>{
+ const start=e.createGame(),route=computerAction(start,'hard').index;
+ assert.ok(expectedTurnValue(route)>expectedTurnValue(3));assert.notEqual(route,3);
+ let g=e.selectRoute(start,route);g=e.roll(g,[1,1,2,2,2]);assert.equal(g.phase,'bust');
+ const rescue=bestRescue(g),a=computerAction(g,'hard');assert.equal(a.type,'rescue');assert.equal(a.index,rescue.index);assert.ok(rescue.chance>0);
+ g.players[0].supplies=0;assert.equal(computerAction(g,'hard').type,'pass');
 });

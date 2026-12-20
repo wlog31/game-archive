@@ -1,0 +1,12 @@
+import {ROUTES} from './engine.js';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const btn=(label,action,off)=>'<button class="orbit-button" data-request data-move="'+esc(JSON.stringify(action))+'" '+(off?'disabled':'')+'>'+label+'</button>';
+export function orbitBoard(s,{seat=0,names=s.players?.map(p=>p.name)||[],spectator=false}={}){
+  if(s.legacy)return '<p>'+esc(s.reason)+'</p>';
+  const over=s.winner!==null,mine=!spectator&&!over&&s.turn===seat,route=ROUTES[s.route],p=s.players[s.turn??0];
+  const result=over?(s.winner==='draw'||s.winner===-1?'무승부':esc(names[s.winner])+' 승리'):esc(names[s.turn])+'의 항해';
+  return '<section class="orbit"><header class="orbit-heading"><span>ORBIT VOYAGE · '+s.round+' / 8 ROUND</span><h2>'+result+'</h2></header><div class="orbit-scores">'+s.players.map((q,i)=>'<article class="'+(i===s.turn?'active':'')+'"><b>'+esc(names[i])+'</b><strong>'+q.score+'점</strong><small>'+q.turns+'/8턴 · 보급권 '+q.supplies+'장</small></article>').join('')+'</div><div class="orbit-routes">'+ROUTES.map((r,i)=>'<article class="'+(i===s.route?'selected':'')+'"><span>0'+(i+1)+'</span><h3>'+r.name+'</h3><p>시작 목표 '+r.target+' · 연료당 '+r.multiplier+'점</p>'+(!spectator&&s.phase==='route'?btn('이 항로 선택',{type:'route',index:i},!mine):'')+'</article>').join('')+'</div>'+
+  (route?'<div class="orbit-flight"><p>'+route.name+'</p><strong>목표 '+s.target+'</strong><span>미확정 연료 '+s.fuel+' · 확보하면 '+s.fuel*route.multiplier+'점</span><div class="orbit-track" aria-hidden="true">✦ ─── ◇ ─── ◌ ─── ✧</div></div>':'')+
+  '<div class="orbit-dice">'+(s.dice||['?','?','?','?','?']).map(n=>'<span>'+n+'</span>').join('')+'</div><p class="orbit-status" role="status">'+(over?'모든 항해를 마쳤습니다.':s.phase==='route'?'이번 턴의 항로를 선택하세요.':s.phase==='choose'?'서로 다른 주사위 세 개로 목표를 만드는 식을 선택하세요.':s.phase==='bust'?'목표를 만들 수 없습니다. 보급권으로 주사위 하나를 다시 굴리거나 턴을 마치세요.':'멈춰 점수를 확보하거나, 다음 목표에 도전하세요.')+'</p>'+
+  (!spectator&&!over?'<div class="online-controls orbit-actions">'+(s.phase==='choose'?s.options.map((o,i)=>btn(o.values[0]+' + '+o.values[1]+' − '+o.values[2]+' = '+o.target,{type:'choose',index:i},!mine)).join(''):s.phase==='roll'?btn('주사위 5개 굴리기',{type:'roll'},!mine)+btn('멈추고 점수 확보',{type:'stop'},!mine||!s.fuel):s.phase==='bust'?btn('연료를 포기하고 턴 종료',{type:'pass'},!mine)+(p.supplies>0?'<div class="orbit-rescue"><p>보급권 '+p.supplies+'장 · 바꿀 주사위를 고르세요</p>'+s.dice.map((n,i)=>btn((i+1)+'번 주사위 '+n+' 다시 굴리기',{type:'rescue',index:i},!mine)).join('')+'</div>':''):'')+'</div>':'')+'</section>';
+}

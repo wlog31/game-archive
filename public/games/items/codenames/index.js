@@ -1,97 +1,40 @@
+import {createGame,giveClue,submitGuess,nextRound,LABELS,TEAMS} from './engine.js';
 import {report} from '../../runtime.js';
-import {createGame, giveClue, guess, endTurn, remaining, LABELS} from './engine.js';
-
-export const meta = {
-  id: 'codenames', title: '코드네임', category: 'party', type: 'games', mark: '▤',
-  summary: '한 단어의 힌트로 우리 팀 비밀 요원을 찾아라! 암살자를 피해 25장의 단어를 추리하는 두 팀의 연상 게임. 한 기기에서 4명 이상 함께 즐깁니다.'
-};
-const esc = text => String(text).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const countLabel = count => count === 0 ? '0 · 무제한' : count;
-
-export function render() {
-  return `<section class="codenames playground-content-page">
-    <div data-screen="setup"><section class="cn-setup">
-      <h2>작전 준비</h2><div class="cn-fields">
-        <label>선공 팀<select data-cn="first"><option value="random">무작위</option><option value="red">레드 팀</option><option value="blue">블루 팀</option></select></label>
-      </div><p>레드·블루 팀으로 나누고, 각 팀에서 팀장 한 명을 정하세요. 팀장만 정답표를 확인하고 나머지 팀원은 단어를 추측합니다. 팀마다 2명 이상을 권장합니다.</p>
-      <p>팀장에게 기기를 건네기 전에 팀원은 화면을 보지 마세요. 힌트 전달 뒤에는 정답표가 가려집니다.</p>
-      <button class="primary" data-start type="button">게임 시작</button>
-    </section></div>
-    <section data-screen="play" hidden><div data-cn="table"></div></section>
-    <details class="cn-rules"><summary>코드네임 게임 규칙</summary>
-      <ul><li>한 기기에서 두 팀이 플레이합니다. 각 팀에 팀장 1명과 추리하는 팀원 1명 이상을 정하세요.</li>
-      <li>5×5 단어 카드에 선공 팀 요원 9명, 후공 팀 요원 8명, 시민 7명, 암살자 1명이 숨어 있습니다. 팀장만 정답표를 봅니다.</li>
-      <li>팀장은 단어의 뜻을 연결하는 <b>한 단어와 숫자</b>를 힌트로 줍니다. 예: 천체 2. 보드의 미공개 단어나 그 일부는 힌트로 쓸 수 없습니다. 발음·철자·위치로 알려 주지 마세요. 의미와 관련된 힌트인지는 함께 판단하세요.</li>
-      <li>팀원은 한 장 이상 추측합니다. 우리 요원을 맞히면 계속하거나 차례를 끝낼 수 있고, 최대 <b>힌트 숫자 + 1장</b>까지 고릅니다. 예전 힌트의 단어도 고를 수 있습니다. 숫자 0은 추측 횟수 제한이 없습니다.</li>
-      <li>시민이나 상대 요원을 고르면 즉시 상대 차례입니다. <b>암살자를 고르면 즉시 패배</b>합니다. 상대의 마지막 요원을 골라 줘도 상대가 승리합니다.</li>
-      <li>우리 팀 요원을 모두 찾으면 승리합니다. 팀 대전 결과는 개인 전적과 순위에 반영되지 않습니다.</li></ul>
-      <p>규칙 참고: <a href="https://www.czechgames.com/games/codenames" target="_blank" rel="noopener noreferrer">Czech Games Edition · Codenames</a>. 한국어 단어 목록과 화면은 자체 구성입니다.</p>
-    </details>
-  </section>`;
-}
-
-export function mount(root) {
-  const $ = key => root.querySelector(`[data-cn="${key}"]`);
-  let game = null, keyVisible = false, selected = null, handoff = true, error = '', lastResult = '', disposed = false;
-  function draw(focus = '') {
-    if (disposed || !game) return;
-    const over = game.phase === 'over', team = LABELS[game.turn];
-    $('table').innerHTML = `<div class="cn-score" aria-label="남은 비밀 요원">
-      ${['red','blue'].map(color => `<div class="cn-team cn-${color} ${!over && game.turn === color ? 'is-turn' : ''}"><span>${LABELS[color]} ${game.first === color ? '· 선공' : ''}</span><strong>${remaining(game, color)}<small>명 남음</small></strong></div>`).join('')}
-      <div class="cn-mission"><span>SECRET WORDS</span><b>${over ? '작전 종료' : `${game.round}번째 차례`}</b></div></div>
-      <p class="cn-status" role="status" aria-live="polite">${over ? `${LABELS[game.winner]} 승리! ${game.reason === 'assassin' ? '상대 팀이 암살자를 선택했습니다.' : '모든 비밀 요원을 찾았습니다.'}` : handoff ? `${lastResult ? esc(lastResult) + ' ' : ''}${team} 팀장에게 기기를 건네세요.` : game.phase === 'clue' ? `${team} 팀장 · 팀원이 화면을 보지 않는지 확인하고 힌트를 정하세요.` : `${lastResult ? esc(lastResult) + ' ' : ''}${team} 팀원 · 단어를 선택하세요.`}</p>
-      ${handoff && !over ? `<div class="cn-handoff"><span aria-hidden="true">◈</span><h2>${team} 팀장 차례</h2><p>팀원은 화면을 보지 마세요.<br>팀장만 아래 버튼을 눌러 정답표를 확인하세요.</p><button class="primary" data-action="key">팀장입니다 · 정답표 열기</button></div>` : `
-      ${!over && game.phase === 'clue' ? `<div class="cn-key-note"><b>팀장 전용 ${keyVisible ? '정답표' : '화면'}</b><span>● 레드 팀　◆ 블루 팀　○ 시민　✕ 암살자</span><button class="secondary" data-action="toggle-key" aria-pressed="${keyVisible}">${keyVisible ? '정답표 가리기' : '정답표 다시 보기'}</button></div>` : ''}
-      <div class="cn-board" role="group" aria-label="단어 카드 25장">${game.cards.map((card, i) => {
-        const visible = over || keyVisible || card.revealed;
-        const enabled = !over && game.phase === 'guess' && !card.revealed;
-        return `<button type="button" class="cn-card ${visible ? `cn-${card.role}` : ''} ${card.revealed ? 'is-revealed' : ''} ${selected === i ? 'is-selected' : ''}" data-card="${i}" ${enabled ? '' : 'disabled'} aria-pressed="${selected === i}" aria-label="${esc(card.word)}${visible ? ' · ' + LABELS[card.role] + (card.revealed ? ' · 공개됨' : '') : ''}"><span class="cn-card-id">${String(i+1).padStart(2,'0')}</span><b>${esc(card.word)}</b><span class="cn-role">${visible ? `${{red:'●',blue:'◆',neutral:'○',assassin:'✕'}[card.role]} ${LABELS[card.role]}${card.revealed ? ' · 공개' : ''}` : '미확인 요원'}</span></button>`;
-      }).join('')}</div>
-      ${over ? `<div class="cn-result"><h2>${LABELS[game.winner]} 작전 성공</h2><p>전체 정답표가 공개되었습니다. 다시 준비해서 새로운 단어로 도전하세요.</p><button class="primary" data-return>다시 준비하기</button></div>` : game.phase === 'clue' ? `
-      <form class="cn-clue-form" data-cn="clue-form"><label>한 단어 힌트<input name="word" maxlength="20" required autocomplete="off" placeholder="예: 천체" aria-describedby="cn-hint-help"></label><label>연결된 단어 수<select name="count">${[1,2,3,4,5,6,7,8,9,0].map(n => `<option value="${n}">${countLabel(n)}</option>`).join('')}</select></label><button class="primary" type="submit">정답표 가리고 힌트 전달</button><p id="cn-hint-help">힌트를 전달하면 정답표가 가려집니다. 그다음 기기를 팀원에게 건네세요.</p><p class="cn-error" role="alert">${esc(error)}</p></form>` : `
-      <div class="cn-guess-controls"><div class="cn-clue"><span>이번 힌트</span><strong>${esc(game.clue.word)} <em>${countLabel(game.clue.count)}</em></strong><small>${game.clue.count === 0 ? '횟수 제한 없이 추측' : `최대 ${game.left}장 더 추측 가능`} · ${game.guesses}장 선택함</small></div>
-        <div class="cn-actions"><button class="primary" data-action="guess" ${selected === null ? 'disabled' : ''}>${selected === null ? '카드를 골라 주세요' : `‘${esc(game.cards[selected].word)}’ 선택 확정`}</button><button class="secondary" data-action="pass" ${game.guesses === 0 ? 'disabled' : ''}>차례 마치기</button></div><p class="cn-error" role="alert">${esc(error)}</p></div>`}`}
-      <details class="cn-history"><summary>작전 기록 (${game.history.length})</summary><ol>${game.history.map(event => `<li><b>${LABELS[event.team]}</b> ${event.type === 'clue' ? `힌트: ${esc(event.word)} · ${countLabel(event.count)}` : event.type === 'pass' ? '차례 마침' : `${esc(event.word)} → ${LABELS[event.role]}`}</li>`).join('') || '<li>아직 기록이 없습니다.</li>'}</ol></details>`;
-    if (focus) root.querySelector(focus)?.focus({preventScroll: true});
-  }
-  function onClick(event) {
-    const button = event.target.closest('button');
-    if (!button || !root.contains(button) || button.disabled) return;
-    if (button.hasAttribute('data-start')) {
-      game = createGame({first: $('first').value});
-      root.querySelector('[data-screen="setup"]').hidden = true;
-      root.querySelector('[data-screen="play"]').hidden = false;
-      draw('[data-action="key"]'); return;
+export const meta={id:'codenames',title:'말의 공명',category:'party',type:'games',mark:'≋',summary:'같은 단어판, 서로 다른 연결. 두 팀이 12개 단어 속 목표 3개를 짧은 비유로 전하고, 5라운드 동안 마음이 통하는 순간을 쌓는 팀 게임.'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export function render(){return `<section class="resonance"><div data-screen="setup"><h1>말의 공명</h1><p>해 팀과 달 팀을 만들고 설명자와 추리하는 팀원을 정하세요. 팀마다 2명 이상, 한 기기를 번갈아 사용합니다.</p><button class="primary" data-start>두 팀 준비 완료</button></div><section data-screen="play" hidden><div data-cn="table"></div></section><details class="cn-rules"><summary>말의 공명 게임 규칙</summary><ol><li>매 라운드 공용 단어 12개와 각 팀만의 목표 단어 3개를 새로 뽑습니다. 양 팀의 목표는 겹칠 수 있습니다.</li><li>해 팀 설명자, 달 팀 설명자 순서로 팀원에게 보이지 않게 목표를 확인하고 최대 4어절·40자의 비유를 입력합니다. 숫자·기호·단어판의 단어는 직접 쓸 수 없습니다. 뜻이 연결되는 하나의 표현으로 전달하세요.</li><li>양 팀의 힌트가 준비되면 해 팀, 달 팀 순서로 추리합니다. 각 팀은 자기 힌트만 보고 서로 다른 단어 3개를 한 번에 선택합니다. 상대 팀의 선택은 결과까지 가립니다.</li><li>양 팀이 선택한 뒤 정답을 동시에 공개합니다. 정답 하나당 1점, 3개 모두 정답이면 추가 2점입니다. 5라운드 합계로 승부하며 동점은 무승부입니다.</li><li>매 라운드 설명자를 바꿔 보세요. 팀 대전은 개인 전적·순위·코인에 반영하지 않습니다. 탭·창을 옮기면 설명자의 목표를 가립니다.</li></ol></details></section>`;}
+export function mount(root){
+  const table=root.querySelector('[data-cn="table"]');let g,visible=false,entered=false,selected=[],clueDraft='',error='',disposed=false,done=false;
+  function draw(){
+    if(disposed||!g)return;const result=['result','over'].includes(g.phase),clue=g.phase==='clue',seat=TEAMS.indexOf(g.turn),team=LABELS[g.turn];
+    let html='<div class="res-score">'+TEAMS.map((t,i)=>'<article class="'+(g.turn===t?'active':'')+'"><span>'+LABELS[t]+'</span><strong>'+g.scores[i]+'점</strong></article>').join('')+'<p>'+g.round+' / 5 ROUND</p></div>';
+    if(result){
+      const last=g.history.at(-1);html+='<h2>'+(g.phase==='over'?(g.winner==='draw'?'두 팀 무승부':LABELS[g.winner]+' 승리'):'이번 라운드 결과')+'</h2><div class="res-results">'+TEAMS.map((t,i)=>'<article><h3>'+LABELS[t]+' · +'+last.points[i]+'점</h3><p>힌트: '+esc(last.clues[i])+'</p><p>목표: '+last.targets[i].map(n=>esc(last.cards[n])).join(' · ')+'</p><p>선택: '+last.guesses[i].map(n=>esc(last.cards[n])+(last.targets[i].includes(n)?' ✓':' ×')).join(' · ')+'</p></article>').join('')+'</div>'+(g.phase==='result'?'<button class="primary" data-cn-action="next">새 단어판으로 다음 라운드</button>':'<button class="primary" data-return>다시 준비하기</button>');
+    }else if(!entered){
+      html+='<div class="res-handoff"><span>≋</span><h2>'+team+' '+(clue?'설명자':'추리 팀원')+'에게 기기를 건네세요</h2><p>'+(clue?'설명자만 목표를 확인하세요. 팀원은 화면을 보지 마세요.':'자기 팀의 힌트를 보고 세 단어를 함께 고르세요.')+'</p><button class="primary" data-cn-action="enter">'+(clue?'설명자입니다 · 목표 확인':'팀원 준비 완료 · 추리 시작')+'</button></div>';
+    }else{
+      html+='<h2>'+team+' · '+(clue?'세 단어의 연결을 표현하세요':'힌트에서 세 단어를 찾으세요')+'</h2>'+(clue?'<p>설명자 전용 · 목표 3개만 빛납니다.</p><button class="secondary" data-cn-action="hide">목표 가리고 기기 잠그기</button>':'<div class="res-clue"><small>우리 팀 힌트</small><strong>'+esc(g.clues[seat])+'</strong></div>');
+      html+='<div class="res-board" role="group" aria-label="공용 단어 12개">'+g.cards.map((word,i)=>{const tag=clue?'div':'button';return '<'+tag+' class="res-word '+(clue&&visible&&g.targets[seat].includes(i)?'target':'')+' '+(selected.includes(i)?'selected':'')+'" data-cn-card="'+i+'" '+(clue?'':'type="button" aria-pressed="'+selected.includes(i)+'"')+'><small>'+String(i+1).padStart(2,'0')+'</small><b>'+esc(word)+'</b>'+(clue&&visible&&g.targets[seat].includes(i)?'<span>우리 목표</span>':'')+'</'+tag+'>';}).join('')+'</div>';
+      html+=clue?'<div class="res-clue-entry" data-cn="clue-form"><label>최대 4어절의 비유<input name="phrase" maxlength="40" autocomplete="off" value="'+esc(clueDraft)+'" placeholder="예: 어둠 속 길잡이" aria-describedby="res-clue-error"></label><button type="button" class="primary" data-cn-action="clue">목표 가리고 힌트 확정</button></div>':'<p>'+selected.length+' / 3개 선택</p><button type="button" class="primary" data-cn-action="guess" '+(selected.length!==3?'disabled':'')+'>세 단어 선택 확정 · 다음 팀에 전달</button>';
     }
-    if (!game) return;
-    if (button.hasAttribute('data-card')) {selected = Number(button.dataset.card); draw('[data-action="guess"]'); return;}
-    const action = button.dataset.action;
-    try {
-      error = '';
-      if (action === 'key') {handoff = false; keyVisible = true; draw();}
-      if (action === 'toggle-key') {keyVisible = !keyVisible; draw('[data-action="toggle-key"]');}
-      if (action === 'guess' || action === 'pass') {
-        const previous = game;
-        if (action === 'guess') {
-          const card = game.cards[selected];
-          game = guess(game, selected);
-          lastResult = `‘${card.word}’ → ${LABELS[card.role]}.`;
-        } else {game = endTurn(game); lastResult = `${LABELS[previous.turn]}이 차례를 마쳤습니다.`;}
-        selected = null; keyVisible = false; handoff = game.phase === 'clue'; draw(handoff ? '[data-action="key"]' : '');
-        if (game.winner) report(root, 'draw', 0);
-      }
-    } catch (err) {error = err.message; draw();}
+    html+='<p class="res-error" id="res-clue-error" role="alert">'+esc(error)+'</p><details><summary>라운드 기록</summary><ol>'+g.history.map(h=>'<li>'+h.round+'라운드 · 해 팀 +'+h.points[0]+' / 달 팀 +'+h.points[1]+'</li>').join('')+'</ol></details>';table.innerHTML=html;
   }
-  function onSubmit(event) {
-    if (!event.target.matches('[data-cn="clue-form"]')) return;
-    event.preventDefault();
-    const data = new FormData(event.target);
-    try {game = giveClue(game, data.get('word'), Number(data.get('count'))); keyVisible = false; selected = null; error = ''; lastResult = ''; draw();}
-    catch (err) {const el = root.querySelector('.cn-error'); el.textContent = err.message;}
+  function conceal(){if(g?.phase==='clue'&&entered){visible=false;entered=false;draw();}}
+  function click(e){const b=e.target.closest('button');if(!b||b.disabled)return;
+    if(b.hasAttribute('data-start')){g=createGame();clueDraft='';root.querySelector('[data-screen="setup"]').hidden=true;root.querySelector('[data-screen="play"]').hidden=false;draw();return;}
+    if(!g)return;error='';
+    if(b.hasAttribute('data-cn-card')){const n=+b.dataset.cnCard;if(selected.includes(n))selected=selected.filter(i=>i!==n);else if(selected.length<3)selected.push(n);draw();return;}
+    try{const a=b.dataset.cnAction;
+      if(a==='enter'){entered=true;visible=g.phase==='clue';draw();}
+      if(a==='hide')conceal();
+      if(a==='clue')confirmClue();
+      if(a==='guess'){g=submitGuess(g,selected);selected=[];visible=false;entered=false;draw();if(g.phase==='over'&&!done){done=true;report(root,'draw',0);}}
+      if(a==='next'){g=nextRound(g);entered=false;visible=false;selected=[];clueDraft='';draw();}
+    }catch(err){error=err.message;draw();}
   }
-  // Hide a leader's key whenever the tab loses visibility or focus.
-  function conceal() {if (game && game.phase === 'clue' && !handoff) {handoff = true; keyVisible = false; draw();}}
-  root.addEventListener('click', onClick); root.addEventListener('submit', onSubmit);
-  window.addEventListener('blur', conceal); document.addEventListener('visibilitychange', conceal);
-  return () => {disposed = true; root.removeEventListener('click', onClick); root.removeEventListener('submit', onSubmit); window.removeEventListener('blur', conceal); document.removeEventListener('visibilitychange', conceal);};
+  function confirmClue(){if(g?.phase!=='clue'||!entered)return;clueDraft=table.querySelector('[name="phrase"]').value;try{g=giveClue(g,clueDraft);clueDraft='';entered=false;visible=false;error='';draw();}catch(err){error=err.message;table.querySelector('.res-error').textContent=error;}}
+  function input(e){if(e.target.matches('[data-cn="clue-form"] input'))clueDraft=e.target.value;}
+  function keydown(e){if(e.key==='Enter'&&!e.isComposing&&e.target.matches('[data-cn="clue-form"] input')){e.preventDefault();confirmClue();}}
+  root.addEventListener('click',click);root.addEventListener('input',input);root.addEventListener('keydown',keydown);window.addEventListener('blur',conceal);document.addEventListener('visibilitychange',conceal);
+  return ()=>{disposed=true;root.removeEventListener('click',click);root.removeEventListener('input',input);root.removeEventListener('keydown',keydown);window.removeEventListener('blur',conceal);document.removeEventListener('visibilitychange',conceal);};
 }

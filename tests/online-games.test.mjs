@@ -34,8 +34,8 @@ test('public board games validate actions and finish with server engine results'
  }
 });
 test('cant-stop dice and options are server-owned',()=>{
- const {options,state}=setup('cant-stop');const next=moveGame('cant-stop',state,options,0,{type:'roll',dice:[100,100,100,100]});
- assert.ok(next.data.dice.every(d=>d>=1&&d<=6));assert.throws(()=>moveGame('cant-stop',next,options,1,{type:'stop'}));
+ const {options,state}=setup('cant-stop');const routed=moveGame('cant-stop',state,options,0,{type:'route',index:2});const next=moveGame('cant-stop',routed,options,0,{type:'roll',dice:[100,100,100,100,100]});
+ assert.equal(next.data.dice.length,5);assert.ok(next.data.dice.every(d=>d>=1&&d<=6));assert.throws(()=>moveGame('cant-stop',next,options,1,{type:'stop'}));
  assert.equal(gameView('cant-stop',next,0,options).log,undefined);
 });
 test('graph territory rejects another unit and malformed/zero-denominator coefficients',()=>{

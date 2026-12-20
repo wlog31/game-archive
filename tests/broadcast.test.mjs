@@ -11,7 +11,7 @@ const {hashPassword}=await import('../server/security.js');
 if(process.env.ARCADE_FIREBASE_TEST==='1')test.after(async()=>{const {firebaseRequest}=await import('../server/firebase-store.js');await firebaseRequest('',{method:'DELETE'});});
 const names=['왼쪽','오른쪽'];
 test('all nine games have a public broadcast projection without either private player view',()=>{
- for(const id of onlineGames){const options=gameOptions(id),state=startGame(id,options,names);const view=JSON.parse(JSON.stringify(broadcastView(id,state,options)));assert.equal(view.winner,null);for(const field of ['data','hand','hands','own','enemy','ships','players','secret'])assert.equal(field in view,false,`${id}: ${field}`);}
+ for(const id of onlineGames){const options=gameOptions(id),state=startGame(id,options,names);const view=JSON.parse(JSON.stringify(broadcastView(id,state,options)));assert.equal(view.winner,null);for(const field of ['data','hand','hands','own','enemy','ships','players','secret'])assert.equal(field in view,id==='cant-stop'&&field==='players',`${id}: ${field}`);}
 });
 test('broadcasts hide tiles, unhit fleets, current codes and blackbox work even when a solver finishes early',()=>{
  let options=gameOptions('black-white'),state=startGame('black-white',options,names);

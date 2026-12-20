@@ -65,6 +65,7 @@ export function whoseTurn(id,state) {
 }
 function setNativeWinner(state,winner) { if(winner!==null && winner!==undefined)state.winner=winner==='draw'?-1:typeof winner==='number'?winner:['X','A'].includes(winner)?0:1; }
 export function moveGame(id,current,options,seat,action) {
+  if(id==='cant-stop')expect(current.data?.rulesVersion===2,'이전 규칙의 경기입니다. 새 방을 만들어 주세요.');
   expect(current.winner===null,'이미 끝난 경기입니다.');
   expect(action && typeof action.type==='string');
   const state=structuredClone(current),g=state.data,turn=whoseTurn(id,state);
@@ -79,8 +80,8 @@ export function moveGame(id,current,options,seat,action) {
     case 'dots-boxes':expect(action.type==='play' && integer(action.edge,0,g.lines.length-1));state.data=db.play(g,action.edge);expect(state.data!==g);setNativeWinner(state,state.data.winner);state.scores=[db.scores(state.data).A,db.scores(state.data).B];break;
     case 'hidden-square':expect(action.type==='play' && integer(action.point,0,g.stones.length-1));state.data=hs.play(g,action.point);expect(state.data!==g);setNativeWinner(state,state.data.winner);state.scores=[state.data.stones.filter(s=>s==='A').length,state.data.stones.filter(s=>s==='B').length];break;
     case 'cant-stop': {
-      const next=action.type==='roll'?cs.roll(g,cs.rollDice(rng)):action.type==='choose'&&integer(action.index,0,8)?cs.choose(g,action.index):action.type==='stop'?cs.stop(g):action.type==='pass'?cs.pass(g):g;
-      expect(next!==g);state.data=next;setNativeWinner(state,next.winner);state.scores=[cs.claimedCount(next,0),cs.claimedCount(next,1)];break;
+      const next=action.type==='route'&&integer(action.index,0,3)?cs.selectRoute(g,action.index):action.type==='roll'?cs.roll(g,cs.rollDice(rng)):action.type==='choose'&&integer(action.index,0,g.options.length-1)?cs.choose(g,action.index):action.type==='stop'?cs.stop(g):action.type==='pass'?cs.pass(g):action.type==='rescue'&&integer(action.index,0,4)?cs.rescue(g,action.index,randomInt(1,7)):g;
+      expect(next!==g);state.data=next;setNativeWinner(state,next.winner);state.scores=next.players.map(p=>p.score);break;
     }
     case 'graph-territory': {
       expect(action.type==='draw' && gt.UNITS[g.unit].families.includes(action.family));
@@ -183,7 +184,7 @@ export function gameView(id,state,seat,options) {
   if(id==='ultimate-ttt')return {...base,cells:g.cells,boards:g.boards,active:g.active};
   if(id==='dots-boxes')return {...base,rows:g.rows,cols:g.cols,lines:g.lines,boxes:g.boxes};
   if(id==='hidden-square')return {...base,n:g.n,stones:g.stones,winSquares:g.winSquares};
-  if(id==='cant-stop')return {...base,phase:g.phase,markers:g.markers,claimed:g.claimed,runners:g.runners,dice:g.dice,options:g.options.map(o=>({sums:o.sums})),turnNo:g.turnNo};
+  if(id==='cant-stop')return {...cs.publicView(g),...base};
   if(id==='graph-territory')return {...base,unit:g.unit,board:g.board,targets:g.targets,obstacles:g.obstacles,graphs:g.graphs,moves:g.moves,rounds:g.rounds,last:g.last?{player:g.last.player,ok:g.last.ok,points:g.last.points}:null};
   invalid('알 수 없는 게임입니다.');
 }

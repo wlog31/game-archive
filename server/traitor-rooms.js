@@ -7,10 +7,10 @@ import {createTraitorGame,moveTraitorGame,expireTraitorGame,traitorView} from '.
 const fail=(status,message)=>{throw Object.assign(new Error(message),{status});};
 export const traitorRoster=room=>JSON.parse(room.state||'{}').players||[];
 export const initialTraitorRoom=user=>JSON.stringify({players:[{id:user.id,name:user.nickname,ready:false}],game:null});
-export async function joinedTraitorRooms(id) {
+export async function joinedMultiplayerRooms(id) {
   // Reuse deployed status indexes so a Git deployment needs no database rule rollout.
   const groups=await Promise.all(['waiting','playing','finished'].map(status=>store.list('rooms',{status})));
-  return groups.flat().filter(r=>r.game==='traitor'&&Date.parse(r.expires_at)>Date.now()&&traitorRoster(r).some(p=>p.id===id));
+  return groups.flat().filter(r=>['traitor','splendor'].includes(r.game)&&Date.parse(r.expires_at)>Date.now()&&traitorRoster(r).some(p=>p.id===id));
 }
 export async function traitorRoomView(room,user=null) {
   const state=JSON.parse(room.state),seat=user?state.players.findIndex(p=>p.id===user.id):null;

@@ -60,7 +60,7 @@ function configure() {
  // Keep the computer's difficulty visible while account identities stay fixed.
  if(['cant-stop','graph-territory'].includes(id)&&!duel) {
    const type=$('type1'),label=document.createElement('label');
-   label.textContent='컴퓨터 수준';type.querySelector('[value="human"]').remove();
+   label.textContent='컴퓨터 수준';type.querySelector('[value="human"]')?.remove();
    type.style.display='';label.append(type);root.querySelector('[data-screen="setup"]').append(label);
  }
  const start=root.querySelector('[data-start],[data-bw="start"],[data-ut="start"],[data-db="start"],[data-cs="start"],[data-gt="start"],[data-hs="start"],[data-lo="start"],[data-bb="start"],[data-cb="start"],[data-xb="start"],[data-bs="start"],[data-mb="new-game"]');

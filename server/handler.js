@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { store } from './store.js';
 import { digest, token, hashPassword, verifyPassword, validateCredentials, publicUser, rateKey } from './security.js';
-import { statistics } from './stats.js';
+import { statistics,matchParticipants,playerResult,multiplayerResults } from './stats.js';
 import { handleRooms, handleBroadcast } from './rooms.js';
-import {joinedTraitorRooms} from './traitor-rooms.js';
+import {joinedMultiplayerRooms} from './traitor-rooms.js';
 import {economy,matchReward,profileAvatars} from './economy.js';
 const games = new Set(['black-white','ultimate-ttt','dots-boxes','cant-stop','graph-territory','hidden-square','lights-out','function-blackbox','code-breaker','coord-baseball','battleship','money-bug','potion-lab','equation-balance']);
 const aiGames = new Set(['black-white','ultimate-ttt','dots-boxes','cant-stop','graph-territory','hidden-square','battleship']);
@@ -74,7 +74,7 @@ export async function handler(req, res) {
       if(input.mode==='duel')fail(400,'온라인 방에서 두 사람이 준비한 뒤 시작해 주세요.');
       if (input.mode==='ai' && !aiGames.has(input.game)) fail(400,'이 게임에서 지원하지 않는 경기 모드입니다.');
       let player2=null;
-      const row={id:randomUUID(),game:input.game,mode:input.mode,player1:user.id,player2,status:'playing',outcome:null,score:null,created_at:new Date().toISOString(),finished_at:null,settings:JSON.stringify(input.settings || {})};
+      const row={id:randomUUID(),game:input.game,mode:input.mode,player1:user.id,player2,status:'playing',outcome:null,score:null,created_at:new Date().toISOString(),finished_at:null,settings:JSON.stringify(input.game==='cant-stop'?[...(Array.isArray(input.settings)?input.settings:[]).filter(s=>s?.key!=='rulesVersion'),{key:'rulesVersion',value:2}]:input.settings || {})};
       await store.insert('matches',row); return send({match:row},201);
     }
     if (path.startsWith('/api/matches/') && req.method==='POST') {
@@ -98,9 +98,12 @@ export async function handler(req, res) {
       const game=url.searchParams.get('game') || '', mode=url.searchParams.get('mode') || '';
       const filtered=matches.filter(m=>m.game!=='traitor' && (!game || m.game===game) && (!mode || m.mode===mode));
       const appearances=await profileAvatars(users.map(u=>u.id),profiles);users.forEach((u,i)=>u.avatar=appearances[i]);
-      const mine=filtered.filter(m=>m.player1===user.id || m.player2===user.id);
-      const h2h=users.filter(u=>u.id!==user.id && mine.some(m=>m.status==='finished' && (m.player1===u.id || m.player2===u.id))).map(u=>({...statistics([user],mine.filter(m=>m.player1===u.id || m.player2===u.id))[0],opponentId:u.id,nickname:u.nickname,avatar:u.avatar}));
-      return send({ranking:statistics(users,filtered),me:statistics([user],filtered)[0],h2h,recent:mine.sort((a,b)=>b.created_at.localeCompare(a.created_at)).slice(0,30).map(m=>({...m,score:JSON.parse(m.settings||'{}')?.scores?.[m.player2===user.id?1:0]??m.score,opponent:m.player2 ? users.find(u=>u.id===(m.player1===user.id ? m.player2 : m.player1))?.nickname : m.mode==='ai'?'컴퓨터':'개인 기록',outcome:m.player2===user.id ? ({win:'loss',loss:'win',draw:'draw'}[m.outcome]) : m.outcome}))});
+      const mine=filtered.filter(m=>matchParticipants(m).includes(user.id));
+      const h2h=users.filter(u=>u.id!==user.id && mine.some(m=>m.status==='finished' && matchParticipants(m).includes(u.id))).map(u=>({...statistics([user],mine.filter(m=>matchParticipants(m).includes(u.id)))[0],opponentId:u.id,nickname:u.nickname,avatar:u.avatar}));
+      return send({ranking:statistics(users,filtered),me:statistics([user],filtered)[0],h2h,recent:mine.sort((a,b)=>b.created_at.localeCompare(a.created_at)).slice(0,30).map(m=>{
+        const result=multiplayerResults(m).find(r=>r.id===user.id);
+        return {...m,rank:result?.rank,score:result?.score??JSON.parse(m.settings||'{}')?.scores?.[m.player2===user.id?1:0]??m.score,opponent:m.game==='splendor'?multiplayerResults(m).filter(r=>r.id!==user.id).map(r=>r.name).join(' · '):m.player2?users.find(u=>u.id===(m.player1===user.id?m.player2:m.player1))?.nickname:m.mode==='ai'?'컴퓨터':'개인 기록',outcome:playerResult(m,user.id)};
+      })});
     }
     if (path==='/api/admin/users' && req.method==='GET') {
       if (user.role!=='admin') fail(403,'관리자만 접근할 수 있습니다.');
@@ -113,7 +116,7 @@ export async function handler(req, res) {
       if(input.role!==undefined && !['player','broadcast'].includes(input.role))fail(400,'플레이어 또는 중계 전용 역할을 선택해 주세요.');
       const target=await store.get('users',{id:input.id});
       if (!target || target.role==='admin') fail(400,'관리자 계정은 변경할 수 없습니다.');
-      if(input.role && input.role!==target.role){const groups=await Promise.all([store.list('rooms',{host_id:target.id}),store.list('rooms',{guest_id:target.id}),joinedTraitorRooms(target.id)]);if(groups.flat().some(r=>['waiting','playing'].includes(r.status)&&Date.parse(r.expires_at)>Date.now()))fail(409,'참여 중인 방에서 나간 뒤 역할을 변경해 주세요.');}
+      if(input.role && input.role!==target.role){const groups=await Promise.all([store.list('rooms',{host_id:target.id}),store.list('rooms',{guest_id:target.id}),joinedMultiplayerRooms(target.id)]);if(groups.flat().some(r=>['waiting','playing'].includes(r.status)&&Date.parse(r.expires_at)>Date.now()))fail(409,'참여 중인 방에서 나간 뒤 역할을 변경해 주세요.');}
       await store.update('users',{id:target.id},{...(input.status!==undefined?{status:input.status}:{}),...(input.role!==undefined?{role:input.role}:{})});
       return send({ok:true});
     }

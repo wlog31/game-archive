@@ -1,13 +1,15 @@
 import {lobbyState,refreshLobby} from './social.js';
 import {avatarMarkup} from './avatar.js';
 import {art} from './art.js';
+import {orbitBoard} from './games/items/cant-stop/view.js';
 import {traitorBoard,bindTraitor} from './traitor.js';
+import {splendorBoard,bindSplendor} from './splendor.js';
 import {FAMILIES,UNITS,makeFn,sampleCurve} from './games/items/graph-territory/engine.js';
 import {COLORS} from './games/items/code-breaker/engine.js';
 import {FLEET} from './games/items/battleship/engine.js';
 import {LEVELS,formatPoly} from './games/items/function-blackbox/engine.js';
 import {RANGES,RECOMMENDED_ROWS,AXES,fbLabel,formatPoint} from './games/items/coord-baseball/engine.js';
-const ids=['traitor','black-white','ultimate-ttt','dots-boxes','cant-stop','hidden-square','battleship','graph-territory','code-breaker','function-blackbox','coord-baseball'];
+const ids=['splendor','traitor','black-white','ultimate-ttt','dots-boxes','cant-stop','hidden-square','battleship','graph-territory','code-breaker','function-blackbox','coord-baseball'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rulesCache=new Map();
 const disabled=condition=>condition?'disabled':'';
@@ -38,7 +40,7 @@ export function mountOnline({root,api,user,catalog,toast,auth,onFinished,gameId,
   }
  }
  async function gateway(){
-  root.innerHTML=`<section class="page-heading"><p class="eyebrow">PLAY TOGETHER, ANYWHERE</p><h1>각자의 화면에서,<br>함께하는 한 판.</h1><p class="muted">접속 중인 플레이어를 초대하거나, 게임과 방장을 보고 도전하세요. 배신자의 작전은 5~6명이 참여합니다.</p></section><div class="online-entry"><section class="online-panel"><span class="online-section-label">CREATE A ROOM</span><h2>친구를 초대해 볼까요?</h2><form id="create-room"><label>플레이할 게임<select name="game">${ids.map(id=>`<option value="${id}" ${id===gameId?'selected':''}>${game(id)?.title}</option>`).join('')}</select></label><div id="entry-art">${art(gameId||ids[0])}</div><button class="btn lime" type="submit">방 만들기</button><p class="form-error" role="alert"></p></form></section><section class="online-panel"><span class="online-section-label">FIND A CHALLENGE</span><h2>도전할 방 찾기</h2><label>게임별 보기<select id="room-filter"><option value="">모든 일대일 게임</option>${ids.filter(id=>id!=='traitor').map(id=>`<option value="${id}" ${id===gameId?'selected':''}>${esc(game(id)?.title)}</option>`).join('')}</select></label><button class="text-button" id="lobby-refresh">목록 새로고침</button><p class="muted small">접속 중인 방장이 상대를 기다리는 방입니다. 목록은 자동으로 갱신됩니다.</p><div id="public-rooms" aria-live="polite">방 목록을 불러오는 중…</div></section></div><section class="record-panel online-recent"><h2>내가 참여한 방</h2><div id="my-rooms" class="muted">방 목록을 불러오는 중…</div></section>`;
+  root.innerHTML=`<section class="page-heading"><p class="eyebrow">PLAY TOGETHER, ANYWHERE</p><h1>각자의 화면에서,<br>함께하는 한 판.</h1><p class="muted">접속 중인 플레이어를 초대하거나, 게임과 방장을 보고 도전하세요. 별빛 연구소는 2~4명, 배신자의 작전은 5~6명이 초대 링크로 참여합니다.</p></section><div class="online-entry"><section class="online-panel"><span class="online-section-label">CREATE A ROOM</span><h2>친구를 초대해 볼까요?</h2><form id="create-room"><label>플레이할 게임<select name="game">${ids.map(id=>`<option value="${id}" ${id===gameId?'selected':''}>${game(id)?.title}</option>`).join('')}</select></label><div id="entry-art">${art(gameId||ids[0])}</div><button class="btn lime" type="submit">방 만들기</button><p class="form-error" role="alert"></p></form></section><section class="online-panel"><span class="online-section-label">FIND A CHALLENGE</span><h2>도전할 방 찾기</h2><label>게임별 보기<select id="room-filter"><option value="">모든 일대일 게임</option>${ids.filter(id=>!['traitor','splendor'].includes(id)).map(id=>`<option value="${id}" ${id===gameId?'selected':''}>${esc(game(id)?.title)}</option>`).join('')}</select></label><button class="text-button" id="lobby-refresh">목록 새로고침</button><p class="muted small">접속 중인 방장이 상대를 기다리는 방입니다. 목록은 자동으로 갱신됩니다.</p><div id="public-rooms" aria-live="polite">방 목록을 불러오는 중…</div></section></div><section class="record-panel online-recent"><h2>내가 참여한 방</h2><div id="my-rooms" class="muted">방 목록을 불러오는 중…</div></section>`;
   root.querySelector('#create-room select').onchange=e=>root.querySelector('#entry-art').innerHTML=art(e.target.value);
   root.querySelector('#create-room').onsubmit=async e=>{e.preventDefault();const form=e.target,b=form.querySelector('button');b.disabled=true;try{const data=await api('rooms',{game:new FormData(form).get('game')});if(!disposed)location.hash=`room/${data.room.code}`;}catch(err){form.querySelector('.form-error').textContent=err.message;}finally{b.disabled=false;}};
   root.querySelector('#room-filter').onchange=()=>drawLobby(lobbyState());
@@ -66,7 +68,7 @@ export function mountOnline({root,api,user,catalog,toast,auth,onFinished,gameId,
   if(busy||!room||disposed)return;busy=true;capture();root.querySelectorAll('[data-request]').forEach(b=>b.disabled=true);
   const phase=room.gameState?.phase;
   try{const response=await api(`rooms/${code}`,{type,version:room.version,...data});if(disposed)return;if(response.left){location.hash='online';return;}if(response.room.version>=room.version)room=response.room;draw(true);lastSync=Date.now();errorCount=0;}
-  catch(e){if(e.status===409){try{await read(true);}catch{}if(room?.game==='traitor'&&attempt<5&&(type==='ready'&&room.status==='waiting'||type==='move'&&phase===room.gameState?.phase&&['vote','mission'].includes(phase))){busy=false;return await send(type,data,false,attempt+1);}if(retry&&(type==='leave'||type==='ready'&&room?.status==='waiting')){busy=false;return await send(type,data,false);}}if(!disposed)toast(e.message);}
+  catch(e){if(e.status===409){try{await read(true);}catch{}if(['traitor','splendor'].includes(room?.game)&&attempt<5&&(type==='ready'&&room.status==='waiting'||room.game==='traitor'&&type==='move'&&phase===room.gameState?.phase&&['vote','mission'].includes(phase))){busy=false;return await send(type,data,false,attempt+1);}if(retry&&(type==='leave'||type==='ready'&&room?.status==='waiting')){busy=false;return await send(type,data,false);}}if(!disposed)toast(e.message);}
   finally{busy=false;if(!disposed){draw(true);schedule();}}
  }
  const move=action=>send('move',{action});
@@ -79,14 +81,21 @@ export function mountOnline({root,api,user,catalog,toast,auth,onFinished,gameId,
   root.querySelector('#cancel-leave')?.addEventListener('click',()=>{leaving=false;root.querySelector('#leave-confirm').hidden=true;});
   root.querySelector('#confirm-leave')?.addEventListener('click',()=>send('leave'));
  }
- function header(){return `<div class="room-top"><a href="#online" class="back-link">‹ 온라인 대전</a><span class="room-state">${room.status==='waiting'?'ONLINE READY ROOM':room.status==='playing'?'ONLINE MATCH':'MATCH COMPLETE'}</span></div><div class="online-room-title"><div><p class="eyebrow">${room.status==='waiting'?'INVITE YOUR CHALLENGER':'ONLINE ARENA'}</p><h1>${game(room.game)?.title}</h1></div><div class="invite-box"><span>${room.game==='traitor'?'함께하는 게임':'공개 대결방'}</span><strong>${esc(room.names[0])}</strong><button class="text-button" id="copy-invite">초대 링크 복사</button></div></div>`;}
+ function header(){return `<div class="room-top"><a href="#online" class="back-link">‹ 온라인 대전</a><span class="room-state">${room.status==='waiting'?'ONLINE READY ROOM':room.status==='playing'?'ONLINE MATCH':'MATCH COMPLETE'}</span></div><div class="online-room-title"><div><p class="eyebrow">${room.status==='waiting'?'INVITE YOUR CHALLENGER':'ONLINE ARENA'}</p><h1>${game(room.game)?.title}</h1></div><div class="invite-box"><span>${['traitor','splendor'].includes(room.game)?'함께하는 게임':'공개 대결방'}</span><strong>${esc(room.names[0])}</strong><button class="text-button" id="copy-invite">초대 링크 복사</button></div></div>`;}
  function sharedFooter(){return `<div class="online-statusbar"><span id="connection-status" role="status">동기화됨</span><button class="text-button" id="room-refresh">다시 동기화</button><button class="text-button" id="leave-room">${room.status==='playing'?'기권하고 나가기':'방 나가기'}</button></div><div id="leave-confirm" class="leave-confirm" ${leaving?'':'hidden'}><p>${room.status==='playing'?'나가면 기권패로 기록됩니다.':'준비실에서 나갑니다. 방장이 나가면 방이 닫힙니다.'}</p><button class="btn" id="cancel-leave">계속 머무르기</button><button class="btn lime" data-request id="confirm-leave">${room.status==='playing'?'기권하기':'나가기'}</button></div>`;}
  async function loadRules(){if(room.status!=='waiting')return;const id=room.game;try{if(!rulesCache.has(id)){const module=await import(`./games/items/${id}/index.js`),doc=new DOMParser().parseFromString(module.render(),'text/html');rulesCache.set(id,[...doc.querySelectorAll('details[class$="rules"]')].map(d=>[...d.children].filter(c=>c.tagName!=='SUMMARY').map(c=>c.outerHTML).join('')).join(''));}if(!disposed&&room.status==='waiting'){const el=root.querySelector('#online-rules');if(el)el.innerHTML=rulesCache.get(id);}}catch{}}
  function draw(force=false){
   if(!room||disposed || (!force&&rendered===room.version))return;capture();rendered=room.version;
   const isWaiting=room.status==='waiting';
   if(room.status==='finished'&&finishedVersion!==room.version){finishedVersion=room.version;onFinished?.();}
-  if(room.status==='closed'){root.innerHTML=header()+'<div class="empty-state"><h2>방장이 방을 닫았습니다.</h2><a class="btn lime" href="#online">새로운 대전 찾기</a></div>';clearTimeout(timer);terminalError=true;return;}
+  if(room.status==='closed'){root.innerHTML=header()+'<div class="empty-state"><h2>이 방은 종료되었습니다.</h2>'+(room.gameState?.legacy?'<p>새 규칙으로 바뀌어 이전 경기를 승패 없이 종료했습니다. 완료된 전적과 코인은 유지됩니다.</p>':'')+'<a class="btn lime" href="#online">새로운 대전 찾기</a></div>';clearTimeout(timer);terminalError=true;return;}
+  if(room.game==='splendor') {
+   root.innerHTML=header()+splendorBoard(room,draft)+sharedFooter();
+   bindSplendor(root,room,draft,{send,redraw:()=>draw(true)});bindShared();updateConnection();
+   root.querySelector('#leave-confirm p').textContent=room.status==='playing'?'기권하면 패배로 기록되고 남은 참가자들은 계속 플레이합니다. 새로고침 후에는 같은 계정으로 돌아올 수 있습니다.':'방장이 나가면 방이 닫힙니다. 참가자가 나가면 준비 상태가 초기화됩니다.';
+   if(busy)root.querySelectorAll('[data-request]').forEach(b=>b.disabled=true);
+   return;
+  }
   if(room.game==='traitor') {
    root.innerHTML=header()+traitorBoard(room,draft)+sharedFooter();
    bindTraitor(root,room,draft,{send,redraw:()=>draw(true)});bindShared();updateConnection();
@@ -152,10 +161,7 @@ export function board(room,s,draft,pins,cursor,fleetDraft){
   return `<div class="online-dots" style="grid-template-columns:${Array.from({length:cols*2+1},(_,i)=>i%2?'1fr':'8px').join(' ')};grid-template-rows:${Array.from({length:rows*2+1},(_,i)=>i%2?'1fr':'8px').join(' ')}">${parts.join('')}</div>`;
  }
  if(room.game==='hidden-square')return `<div class="online-square" style="--n:${s.n}">${Array.from({length:s.n},(_,r)=>{const y=s.n-1-r;return `<span class="square-label">${y}</span>`+Array.from({length:s.n},(_,x)=>{const p=y*s.n+x,v=s.stones[p];return `<button class="square-point ${v?'p'+(v==='A'?0:1):''}" aria-label="좌표 ${x}, ${y}${v?' '+v:''}" data-request data-move='${JSON.stringify({type:'play',point:p})}' ${disabled(!mine||!!v)}>${v?'●':'·'}</button>`;}).join('');}).join('')}<span></span>${Array.from({length:s.n},(_,i)=>`<span class="square-label">${i}</span>`).join('')}</div>`;
- if(room.game==='cant-stop'){
-  const heights=[0,0,3,5,7,9,11,13,11,9,7,5,3];
-  return `<div class="climb-board">${Array.from({length:11},(_,i)=>{const col=i+2;return `<div class="climb-lane"><span class="climb-top ${s.claimed[col]!==null?'p'+s.claimed[col]:''}">▲</span><div class="climb-cells">${Array.from({length:heights[col]},(_,r)=>{const h=heights[col]-r;return `<span>${s.markers.map((p,i)=>p[col]===h?`<i class="climb-marker p${i}"></i>`:'').join('')}${s.runners[col]===h?'<b class="climb-runner">◆</b>':''}</span>`;}).join('')}</div><b>${col}</b></div>`;}).join('')}</div><div class="online-dice">${(s.dice||['?','?','?','?']).map(d=>`<span>${d}</span>`).join('')}</div><div class="online-controls">${s.phase==='choose'?s.options.map((o,i)=>actionButton(o.sums.join(' + '),{type:'choose',index:i},!mine,'lime')).join(''):s.phase==='bust'?`<p>이번 턴의 등반에 실패했습니다.</p>${actionButton('다음 차례로',{type:'pass'},!mine)}`:actionButton('주사위 굴리기',{type:'roll'},!mine,'lime')+actionButton('멈추고 기록하기',{type:'stop'},!mine||!Object.keys(s.runners).length)}</div>`;
- }
+ if(room.game==='cant-stop')return orbitBoard(s,{seat:me,names:room.names,spectator:!!room.spectator});
  if(room.game==='graph-territory')return graphBoard(room,s,draft,mine);
  if(room.game==='battleship')return battleshipBoard(room,s,draft,fleetDraft,mine,over);
  if(room.game==='code-breaker'){
